@@ -20,7 +20,8 @@ surv_power_curve(
 \item{prevalence_range}{Numeric vector of prevalences to evaluate.
 Default \code{seq(0.001, 0.05, by = 0.001)}.}
 
-\item{delay_fit}{Optional \code{surv_delay_fit}.}
+\item{delay_fit}{Optional \code{surv_delay_fit}. A fit with strata is an
+error, because one reporting probability is applied to every stratum.}
 
 \item{thresholds}{Numeric vector of detection thresholds to mark.
 Default \code{c(0.5, 0.8, 0.95)}.}

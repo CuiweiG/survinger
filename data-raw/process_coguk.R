@@ -1,5 +1,5 @@
 .libPaths(Sys.getenv("R_LIBS_USER"))
-setwd("C:/Users/openclaw/survinger")
+# Run from the package root.
 devtools::load_all()
 
 cat("=== Processing COG-UK real individual-level data ===\n\n")

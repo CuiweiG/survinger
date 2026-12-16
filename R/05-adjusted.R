@@ -4,20 +4,85 @@
 
 #' Combined design-weighted and delay-adjusted prevalence
 #'
-#' Simultaneously corrects for unequal sequencing rates and
-#' right-truncation from reporting delays.
+#' Estimates the prevalence of a lineage in each period from the sequences
+#' reported by the reference date of a delay fit. Each record is weighted by
+#' its design weight divided by the probability, under the fitted delay
+#' distribution, that a record of its cell had been reported by that date.
 #'
-#' @param design A `surv_design` object.
-#' @param delay_fit A `surv_delay_fit` object.
-#' @param lineage Character. Target lineage.
-#' @param time Character. Default `"epiweek"`.
-#' @param prevalence_method Character. Default `"hajek"`.
-#' @param nowcast_method Character. Default `"direct"`.
+#' @param design A `surv_design` object with a report date column.
+#' @param delay_fit A `surv_delay_fit` object. If it is stratified, its
+#'   stratification variables must be columns of the design data.
+#' @param lineage Character. Target lineage. Records whose lineage is
+#'   missing are left out, with a warning, as in [surv_lineage_prevalence()].
+#' @param time Character. Default `"epiweek"`. Records whose time value is
+#'   missing are left out, with a warning that gives their number.
+#' @param prevalence_method Character. Method of the `design_component`,
+#'   passed to [surv_lineage_prevalence()]. Default `"hajek"`.
+#' @param nowcast_method Character. Method of the `delay_component`, passed
+#'   to [surv_nowcast_lineage()]. Default `"direct"`. `"em"` is deprecated:
+#'   it gives a warning and the `"direct"` result.
 #' @param conf_level Numeric. Default 0.95.
-#' @param bootstrap_n Integer. 0 for delta method, >0 for bootstrap.
-#'   Default 0.
+#' @param bootstrap_n Not used. No bootstrap is implemented: the standard
+#'   error is always the delta-method one described in Details, and a value
+#'   above 0 gives a warning. Default 0.
 #'
-#' @return A `surv_adjusted` object.
+#' @details
+#' The reference date is that of `delay_fit`, `delay_fit$diagnostics$ref_date`,
+#' or, for a fit without one, the last report date in the design data. Only
+#' the records collected and reported on or before the reference date are
+#' used, so that the data are those that were available on that date, and a
+#' message gives the number of records set aside. The cut updates the
+#' per-stratum counts of sequences of the design but not its sequencing
+#' rates, which stay as the design computed them. It is an error if the
+#' design has no report date column or if no record is left.
+#'
+#' The records of a period are grouped into cells by design stratum and, if
+#' `delay_fit` is stratified, by delay stratum. Cell `c` has `n_c` records,
+#' `y_c` of them of the target lineage, the design weight `w_c` and a
+#' reporting probability `r_c`. `r_c` is the fitted delay distribution, of
+#' the delay stratum of the cell if the fit is stratified, at the number of
+#' days from the median collection date of the records of the period and
+#' design stratum to the reference date; it is not taken below 0.01. The
+#' estimate is
+#'
+#' `prevalence = sum(w_c * y_c / r_c) / sum(w_c * n_c / r_c)`.
+#'
+#' Taking `r_c` at the median collection date of the period and design
+#' stratum, rather than at the collection date of each record, is an
+#' approximation. In the most recent periods, where the reporting
+#' probability changes quickly with the collection date, it can bias the
+#' estimate slightly.
+#'
+#' If `r_c` is the same in every cell of a period, it cancels and the
+#' estimate is the Hajek estimate of [surv_lineage_prevalence()]. With a
+#' delay fit without strata, the cells of a period differ in `r_c` only
+#' through their median collection dates, so the delay adjustment changes
+#' the estimate little. With a stratified delay fit each delay stratum has
+#' its own `r_c`: cells that report more slowly get more weight, and the
+#' estimate differs from the Hajek estimate when these cells also differ in
+#' the proportion of the lineage. It is an error if a stratification
+#' variable of the fit is not in the design data, if a record has a missing
+#' value of one, or if a stratum in the data has no fitted delay.
+#'
+#' `se` is the square root of the sum of two terms. The design term is
+#' `p * (1 - p) * sum(w_c^2 * n_c) / sum(w_c * n_c)^2`, where
+#' `p = sum(w_c * y_c) / sum(w_c * n_c)` is the estimate without delay
+#' adjustment. The delay term is
+#' `sum(w_c^2 * y_c * (1 - r_c) / r_c^2) / sum(w_c * n_c / r_c)^2`: the
+#' binomial variance of `y_c / r_c`, as in [surv_nowcast_lineage()], for
+#' the numerator, with the denominator taken as fixed. The interval is the
+#' estimate plus or minus the normal quantile times `se`, cut to 0 and 1.
+#' The uncertainty of the fitted delay distribution is not included.
+#'
+#' `prevalence_method` and `nowcast_method` change only the
+#' `design_component` and `delay_component` of the result, not `estimates`.
+#' Both components are computed from the records used for `estimates`, and
+#' the `delay_component` as of the reference date.
+#'
+#' @return A `surv_adjusted` object. Its `estimates` tibble has one row per
+#'   period, with columns `time`, `lineage`, `n_obs_raw`, `n_obs_adjusted`
+#'   (`sum(n_c / r_c)`), `prevalence`, `se`, `ci_lower`, `ci_upper` and
+#'   `mean_report_prob`, the mean of `r_c` weighted by `n_c`.
 #'
 #' @examples
 #' sim <- surv_simulate(n_regions = 3, n_weeks = 12, seed = 1)
@@ -38,36 +103,72 @@ surv_adjusted_prevalence <- function(design, delay_fit, lineage,
   .assert_surv_class(delay_fit, "surv_delay_fit")
   checkmate::assert_string(lineage)
   checkmate::assert_count(bootstrap_n)
+  if (bootstrap_n > 0) {
+    cli::cli_warn(c(
+      "{.arg bootstrap_n} is not used: no bootstrap is implemented.",
+      "i" = "The delta-method standard error is returned."
+    ))
+  }
+
+  r_col <- design$col_date_reported
+  if (is.null(r_col)) {
+    cli::cli_abort(paste(
+      "{.arg design} has no report date column, which the delay",
+      "adjustment needs."
+    ))
+  }
+  if (all(is.na(design$data[[r_col]]))) {
+    cli::cli_abort("No record in the design data has a report date.")
+  }
+  # As-of analysis at the reference date of the delay fit: the records
+  # collected and reported by then.
+  ref_date <- delay_fit$diagnostics$ref_date
+  if (is.null(ref_date) || length(ref_date) != 1L || is.na(ref_date)) {
+    ref_date <- max(design$data[[r_col]], na.rm = TRUE)
+  }
+  ref_date <- as.Date(ref_date)
+  design <- .design_at_reporting_cutoff(design, ref_date)
+  if (design$n_obs == 0L) {
+    cli::cli_abort(paste(
+      "No record was collected and reported by {format(ref_date)}, the",
+      "reference date of {.arg delay_fit}."
+    ))
+  }
 
   dat <- .map_weights_to_obs(design)
+  dat$.delay_stratum <- .delay_strata_of(dat, delay_fit)
   d_col <- design$col_date_collected
   lin_col <- design$col_lineage
-  r_col <- design$col_date_reported
   sv <- design$strata_vars
 
-  ref_date <- if (!is.null(r_col)) max(dat[[r_col]], na.rm = TRUE) else Sys.Date()
-  ref_date <- as.Date(ref_date)
-
   resolved <- .resolve_time_column(dat, time, d_col)
-  dat <- resolved$data
   time_col <- resolved$col
+  # The components below leave out the same records and give the warnings.
+  dat <- .drop_missing_time(resolved$data, time_col, warn = FALSE)
+  dat <- .drop_missing_lineage(dat, lin_col, warn = FALSE)
 
   z_alpha <- stats::qnorm(1 - (1 - conf_level) / 2)
   dat$.is_target <- as.integer(dat[[lin_col]] == lineage)
   dat$.time <- dat[[time_col]]
 
-  # Per time-stratum cell: compute report probability
+  # Per cell of time, design stratum and delay stratum: reporting
+  # probability of the delay stratum at the days since the median
+  # collection date of the time and design stratum. Without delay strata
+  # the delay stratum is the same for all records.
   cell <- dat |>
     dplyr::group_by(.data$.time, !!!rlang::syms(sv)) |>
+    dplyr::mutate(.med_coll = stats::median(.data[[d_col]])) |>
+    dplyr::group_by(.data$.time, !!!rlang::syms(sv), .data$.delay_stratum) |>
     dplyr::summarise(
       n_obs = dplyr::n(), n_target = sum(.data$.is_target),
       mean_weight = mean(.data$weight),
-      med_coll = stats::median(.data[[d_col]]),
+      med_coll = .data$.med_coll[1L],
       .groups = "drop"
     ) |>
     dplyr::mutate(
       days_ago = as.integer(ref_date - .data$med_coll),
-      report_prob = surv_reporting_probability(delay_fit, pmax(.data$days_ago, 0L)),
+      report_prob = .cell_report_prob(delay_fit, .data$days_ago,
+                                      .data$.delay_stratum),
       report_prob = pmax(.data$report_prob, 0.01),
       n_obs_adj = .data$n_obs / .data$report_prob,
       n_target_adj = .data$n_target / .data$report_prob
@@ -105,11 +206,59 @@ surv_adjusted_prevalence <- function(design, delay_fit, lineage,
                   "prevalence", "se", "ci_lower", "ci_upper",
                   "mean_report_prob")
 
-  design_comp <- surv_lineage_prevalence(design, lineage, time,
-                                         prevalence_method, conf_level)
-  delay_comp <- surv_nowcast_lineage(design, delay_fit, lineage, time,
-                                     method = nowcast_method)
+  .with_one_warning({
+    design_comp <- surv_lineage_prevalence(design, lineage, time,
+                                           prevalence_method, conf_level)
+    delay_comp <- surv_nowcast_lineage(design, delay_fit, lineage, time,
+                                       ref_date = ref_date,
+                                       method = nowcast_method)
+  })
 
+  # The method of the delay component, "direct" also for the deprecated "em"
   new_surv_adjusted(estimates, design_comp, delay_comp,
-                    paste0("design:", prevalence_method, "+delay:", nowcast_method))
+                    paste0("design:", prevalence_method, "+delay:",
+                           delay_comp$method))
+}
+
+# Reporting probability of each cell at its days since collection. When no
+# record is left there is no cell, and a stratified fit has no stratum to
+# look up.
+#' @keywords internal
+#' @noRd
+.cell_report_prob <- function(delay_fit, days_ago, delay_stratum) {
+  if (length(days_ago) == 0L) return(numeric(0))
+  surv_reporting_probability(
+    delay_fit, pmax(days_ago, 0L),
+    stratum = if (is.null(delay_fit$strata)) NULL else delay_stratum
+  )
+}
+
+# Design restricted to the records collected and reported on or before
+# `ref_date`, with a message that gives the number of records set aside.
+#' @keywords internal
+#' @noRd
+.design_at_reporting_cutoff <- function(design, ref_date) {
+  d_col <- design$col_date_collected
+  r_col <- design$col_date_reported
+  keep <- !is.na(design$data[[d_col]]) & !is.na(design$data[[r_col]]) &
+    design$data[[d_col]] <= ref_date & design$data[[r_col]] <= ref_date
+  n_out <- sum(!keep)
+  if (n_out > 0L) {
+    cli::cli_inform(paste(
+      "Setting aside {n_out} record{?s} not collected and reported by",
+      "{format(ref_date)}."
+    ))
+  }
+  design$data <- design$data[keep, , drop = FALSE]
+  design$n_obs <- nrow(design$data)
+  # The per-stratum counts of sequences describe the records that are left,
+  # as they do in surv_design().
+  kept <- design$data |>
+    dplyr::group_by(dplyr::across(dplyr::all_of(design$strata_vars))) |>
+    dplyr::summarise(.n_kept = dplyr::n(), .groups = "drop")
+  counts <- dplyr::left_join(design$strata_info[design$strata_vars], kept,
+                             by = design$strata_vars)$.n_kept
+  counts[is.na(counts)] <- 0L
+  design$strata_info$n_sequenced_obs <- as.integer(counts)
+  design
 }

@@ -2,20 +2,24 @@
 % Please edit documentation in R/01-design.R
 \name{surv_set_weights}
 \alias{surv_set_weights}
-\title{Override design weights with custom values}
+\title{Store custom stratum weights in a design}
 \usage{
 surv_set_weights(design, weights)
 }
 \arguments{
 \item{design}{A \code{surv_design} object.}
 
-\item{weights}{Numeric vector of length equal to number of strata.}
+\item{weights}{Numeric vector of length equal to number of strata.
+Weights must be finite, not missing and not negative, and at least one
+must be positive; any other input is an error.}
 }
 \value{
 Updated \code{surv_design}.
 }
 \description{
-Override design weights with custom values
+In this version the estimators compute the weights from the sequencing
+rates, so weights set here are stored, and shown by \code{print()} and
+\code{summary()}, but do not change any estimate.
 }
 \examples{
 sim <- surv_simulate(n_regions = 3, n_weeks = 4, seed = 1)

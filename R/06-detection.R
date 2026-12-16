@@ -6,9 +6,15 @@
 #'
 #' @param design A `surv_design` object.
 #' @param true_prevalence Numeric in (0,1).
-#' @param delay_fit Optional `surv_delay_fit`.
+#' @param delay_fit Optional `surv_delay_fit`. A fit with strata is an
+#'   error, because one reporting probability is applied to every stratum.
 #' @param n_periods Integer. Accumulation periods. Default 1.
 #' @param detection_threshold Integer. Min detections. Default 1.
+#'
+#' @details
+#' The sequences per week of a stratum are its sequences divided by the
+#' number of epiweeks with sequences in the design. A sequence without a
+#' collection date is counted among the sequences and adds no week.
 #'
 #' @return A list with `overall`, `cumulative`, `by_stratum`, `parameters`.
 #'
@@ -27,9 +33,14 @@ surv_detection_probability <- function(design, true_prevalence,
   checkmate::assert_number(true_prevalence, lower = 0, upper = 1)
   checkmate::assert_count(n_periods, positive = TRUE)
   checkmate::assert_count(detection_threshold, positive = TRUE)
+  if (!is.null(delay_fit)) {
+    .assert_unstratified_delay_fit(delay_fit, "surv_detection_probability")
+  }
 
   info <- design$strata_info
-  n_weeks <- length(unique(design$data[["epiweek"]]))
+  # weeks of the collection dates; an undated sequence adds none
+  weeks <- .date_to_epiweek(design$data[[design$col_date_collected]])
+  n_weeks <- length(unique(weeks[!is.na(weeks)]))
   n_seq <- info$n_sequenced_obs / max(1L, n_weeks)
 
   p_detect <- 1 - (1 - true_prevalence)^n_seq
@@ -65,6 +76,23 @@ surv_detection_probability <- function(design, true_prevalence,
                       detection_threshold = detection_threshold,
                       delay_adjusted = !is.null(delay_fit))
   )
+}
+
+# Stops unless `delay_fit` is a delay fit without strata. `fn` is the name
+# of the calling function, which applies one reporting probability to every
+# stratum.
+#' @keywords internal
+.assert_unstratified_delay_fit <- function(delay_fit, fn) {
+  .assert_surv_class(delay_fit, "surv_delay_fit")
+  if (!is.null(delay_fit$strata) || nrow(delay_fit$parameters) != 1L) {
+    cli::cli_abort(
+      c("{.fn {fn}} needs a delay fit without strata.",
+        "i" = paste("Pass a fit from {.fn surv_estimate_delay} without",
+                    "{.arg strata}.")),
+      call = rlang::caller_env()
+    )
+  }
+  invisible(delay_fit)
 }
 
 

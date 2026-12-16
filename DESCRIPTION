@@ -1,6 +1,6 @@
 Package: survinger
 Title: Design-Adjusted Inference for Pathogen Lineage Surveillance
-Version: 0.1.1
+Version: 0.1.1.1
 Authors@R:
     person("Cuiwei", "Gao", email = "48gaocuiwei@gmail.com",
            role = c("aut", "cre", "cph"),
@@ -41,7 +41,7 @@ Suggests:
     knitr,
     rmarkdown,
     scales,
-    testthat (>= 3.0.0),
+    testthat (>= 3.1.5),
     withr
 Config/testthat/edition: 3
 Encoding: UTF-8

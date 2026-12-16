@@ -6,7 +6,7 @@
 # ============================================================
 
 .libPaths(Sys.getenv("R_LIBS_USER"))
-setwd("C:/Users/openclaw/survinger")
+# Run from the package root.
 devtools::load_all()
 
 ecdc <- readRDS("data-raw/ecdc_raw.rds")

@@ -55,11 +55,7 @@ surv_report <- function(design,
 
   det <- surv_detection_probability(design, target_prevalence)
   req <- surv_required_sequences(target_prevalence)
-
-  weighted <- surv_lineage_prevalence(design, target_lineage, method = "hajek")
-  naive <- surv_naive_prevalence(design, target_lineage)
-  bias <- mean(abs(weighted$estimates$prevalence - naive$estimates$prevalence),
-               na.rm = TRUE)
+  bias <- .mean_abs_bias(design, target_lineage)
 
   cli::cli_h1("Surveillance System Report")
 
@@ -67,8 +63,13 @@ surv_report <- function(design,
   n_fmt <- formatC(n_obs, big.mark = ",")
   cli::cli_text("Total sequences: {.strong {n_fmt}}")
   cli::cli_text("Strata: {.strong {n_strata}}")
-  dr <- range(dat[[design$col_date_collected]], na.rm = TRUE)
-  cli::cli_text("Period: {dr[1]} to {dr[2]}")
+  dates <- dat[[design$col_date_collected]]
+  if (all(is.na(dates))) {
+    cli::cli_text("Period: no sequence has a collection date")
+  } else {
+    dr <- range(dates, na.rm = TRUE)
+    cli::cli_text("Period: {dr[1]} to {dr[2]}")
+  }
 
   cli::cli_h2("Sequencing Inequality")
   lo <- round(rate_range[1] * 100, 2)
@@ -91,12 +92,21 @@ surv_report <- function(design,
   er <- round(eff_ratio * 100, 1)
   bp <- round(bias * 100, 2)
   cli::cli_text("Effective sample size: {.strong {en}} ({er}% of total)")
-  cli::cli_text("Mean |weighted - naive| bias: {.strong {bp}} percentage points")
+  if (is.nan(bias)) {
+    # no period has both estimates
+    cli::cli_text("Mean |weighted - naive| bias: not available")
+  } else {
+    cli::cli_text(
+      "Mean |weighted - naive| bias: {.strong {bp}} percentage points"
+    )
+  }
 
   cli::cli_h2("Detection Power")
   dp <- round(det$overall * 100, 1)
   tp <- target_prevalence * 100
-  cli::cli_text("Target: detect {target_lineage} at {tp}% prevalence")
+  # without any lineage in the design, none was selected
+  target <- target_lineage %||% "a lineage"
+  cli::cli_text("Target: detect {target} at {tp}% prevalence")
   cli::cli_text("Weekly detection probability: {.strong {dp}}%")
   cli::cli_text("Sequences needed for 95% detection: {.strong {req}}")
 
@@ -107,6 +117,23 @@ surv_report <- function(design,
     detection_prob = det$overall, required_sequences = req,
     mean_bias = bias
   ))
+}
+
+# Mean absolute difference between the Hajek and the naive prevalence of
+# `lineage` over the periods that have both estimates; NaN when there is
+# none.
+#' @keywords internal
+#' @noRd
+.mean_abs_bias <- function(design, lineage) {
+  # NULL when no sequence has a lineage, so that none could be selected.
+  # The estimators then leave every sequence out, whatever the lineage.
+  if (is.null(lineage)) lineage <- ""
+  .with_one_warning({
+    weighted <- surv_lineage_prevalence(design, lineage, method = "hajek")
+    naive <- surv_naive_prevalence(design, lineage)
+  })
+  mean(abs(weighted$estimates$prevalence - naive$estimates$prevalence),
+       na.rm = TRUE)
 }
 
 #' @keywords internal

@@ -11,13 +11,23 @@ surv_reporting_probability(delay_fit, delta, stratum = NULL)
 
 \item{delta}{Integer vector. Days since collection.}
 
-\item{stratum}{Character or \code{NULL}. Default \code{NULL}.}
+\item{stratum}{Character: a stratum of the delay fit, or one stratum per
+element of \code{delta}. Required when the fit is stratified, where leaving
+it out is an error that lists the strata. Default \code{NULL}, for a fit
+without strata.}
 }
 \value{
 Numeric vector of probabilities.
 }
 \description{
-Compute cumulative reporting probability
+Probability, under a fitted delay distribution, that a sequence is
+reported within \code{delta} days of its collection.
+}
+\details{
+For a nonparametric fit the result is the fitted distribution function
+at \code{delta}, and 1 for \code{delta} above the largest observable delay. It is
+conditional on a delay of at most that many days; see
+\code{\link[=surv_estimate_delay]{surv_estimate_delay()}}.
 }
 \examples{
 sim <- surv_simulate(n_regions = 3, n_weeks = 12, seed = 1)

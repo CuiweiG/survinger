@@ -31,6 +31,47 @@ test_that("detection probability with delay adjustment", {
   expect_true(det$overall > 0 && det$overall < 1)
 })
 
+test_that("a stratified delay fit is an error that names the function", {
+  sim <- surv_simulate(n_regions = 3, n_weeks = 10, seed = 6)
+  d <- surv_design(sim$sequences, ~ region,
+                   sim$population[c("region", "seq_rate")], sim$population)
+  by_region <- surv_estimate_delay(d, strata = ~ region)
+  expect_error(
+    surv_detection_probability(d, 0.05, delay_fit = by_region),
+    "surv_detection_probability\\(\\)` needs a delay fit without strata"
+  )
+  expect_error(
+    surv_power_curve(d, delay_fit = by_region),
+    "surv_power_curve\\(\\)` needs a delay fit without strata"
+  )
+  # a fit stratified on a column with one value only has one row of
+  # parameters, and is an error as well
+  dat <- sim$sequences
+  dat$country <- "X"
+  d_one <- surv_design(dat, ~ region,
+                       sim$population[c("region", "seq_rate")],
+                       sim$population)
+  one_stratum <- surv_estimate_delay(d_one, strata = ~ country)
+  expect_identical(nrow(one_stratum$parameters), 1L)
+  expect_identical(one_stratum$strata, "country")
+  expect_error(
+    surv_detection_probability(d_one, 0.05, delay_fit = one_stratum),
+    "surv_detection_probability\\(\\)` needs a delay fit without strata"
+  )
+  expect_error(
+    surv_power_curve(d_one, delay_fit = one_stratum),
+    "surv_power_curve\\(\\)` needs a delay fit without strata"
+  )
+  # a fit without strata is used as before
+  pooled <- surv_estimate_delay(d)
+  r7 <- surv_reporting_probability(pooled, 7)
+  det <- surv_detection_probability(d, 0.05, delay_fit = pooled)
+  plain <- surv_detection_probability(d, 0.05)
+  expect_equal(det$by_stratum$p_detect, plain$by_stratum$p_detect * r7)
+  expect_equal(surv_power_curve(d, 0.05, delay_fit = pooled)$curve$detection,
+               det$overall)
+})
+
 test_that("multi-period detection accumulates", {
   sim <- surv_simulate(n_regions = 3, n_weeks = 8, seed = 7)
   d <- surv_design(sim$sequences, ~ region,

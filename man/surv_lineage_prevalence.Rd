@@ -44,11 +44,59 @@ Invisibly returns the input object.
 
 A data.frame.
 
-A \code{surv_prevalence} object.
+A \code{surv_prevalence} object. Its \code{estimates} tibble has one row
+per period, with columns \code{time}, \code{lineage}, \code{n_obs}, \code{n_target},
+\code{prevalence}, \code{se}, \code{ci_lower}, \code{ci_upper}, \code{effective_n} and \code{flag}.
+\code{flag} is \code{"ok"}, \code{"insufficient_obs"} when the period has fewer than
+\code{min_obs} sequences (the estimates are then \code{NA}), or, for
+\code{"poststratified"}, \code{"missing_strata"} when a stratum with sequences in
+other periods has none in this one.
 }
 \description{
 Estimates the prevalence of a specified pathogen lineage over time,
 correcting for unequal sequencing rates across strata.
+}
+\details{
+Each sequence is weighted by the inverse of the sequencing rate of its
+stratum, \code{w}. \code{"horvitz_thompson"} and \code{"hajek"} return the same point
+estimate, \code{sum(w * y) / sum(w)}, where \code{y} is 1 for a sequence of the
+target lineage and 0 otherwise.
+
+\code{"poststratified"} combines the proportions of the target lineage in the
+strata with the shares of the strata in the population, \code{pi_h}, taken
+from the \code{pop_total} column of the population data or, if there is none,
+from \code{n_positive}; without either column the shares are equal. The
+shares are taken over the strata that have sequences in the period. If a
+stratum with sequences in other periods has none in this one, the
+estimate covers the observed strata only, the row is flagged
+\code{"missing_strata"} and a warning is given. Strata with no sequences in
+the design at all, such as those removed by \code{\link[=surv_filter]{surv_filter()}}, are left out
+of the shares without a flag. The population column must not have
+missing, infinite or negative values, must not sum to zero and must not
+be zero for a stratum with sequences.
+
+For \code{se}, \code{"horvitz_thompson"} applies the finite population correction,
+\verb{1 - sequencing rate}, in each stratum; \code{"hajek"} and \code{"poststratified"}
+do not. Under all three methods, a stratum with a single sequence in a
+period contributes no variance.
+
+\code{ci_lower} and \code{ci_upper} are Wilson score intervals computed from the
+prevalence and the Kish effective sample size, \code{effective_n}:
+\code{sum(w)^2 / sum(w^2)} for \code{"horvitz_thompson"} and \code{"hajek"}, and
+\code{1 / sum(pi_h^2 / n_h)} for \code{"poststratified"}, where \code{n_h} is the number
+of sequences from stratum \code{h} in the period. The intervals do not use
+\code{se}, and they can be too narrow when the lineage is concentrated in
+strata with low sequencing rates.
+
+A sequence whose time value is missing, for example one without a
+collection date, cannot be assigned to a period. It is left out of every
+period, and a warning gives the number of such sequences. When no
+sequence has a time value, \code{estimates} has no rows.
+
+A sequence whose lineage is missing cannot be counted for or against a
+lineage: it is left out as well, so that \code{n_obs} does not count it, and a
+second warning gives the number of such sequences among those with a
+time value. When no sequence has a lineage, \code{estimates} has no rows.
 }
 \examples{
 sim <- surv_simulate(n_regions = 3, n_weeks = 10, seed = 1)

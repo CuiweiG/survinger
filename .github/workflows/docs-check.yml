@@ -45,9 +45,32 @@ jobs:
       - name: Links (urlchecker)
         if: ${{ !cancelled() }}
         run: |
-          res <- urlchecker::url_check()
+          check_links <- function() {
+            # urlchecker 2.0.0 stops by itself when a link fails unless fail = FALSE.
+            if ("fail" %in% names(formals(urlchecker::url_check))) {
+              urlchecker::url_check(fail = FALSE)
+            } else {
+              urlchecker::url_check()
+            }
+          }
+          res <- check_links()
+          if (NROW(res) > 0L) {
+            # A server that is slow or turns the runner away fails once and
+            # answers the next time: look again before reporting.
+            Sys.sleep(120)
+            res <- check_links()
+          }
           print(res)
-          if (NROW(res) > 0L) stop(NROW(res), " link(s) to fix, see above")
+          if (NROW(res) > 0L) {
+            # Name the links in the run summary, which can be read without the log.
+            why <- ifelse(nzchar(res$CRAN), "not in canonical CRAN form",
+                          ifelse(nzchar(res$New), paste("moved to", res$New),
+                                 paste(res$Status, res$Message)))
+            bad <- paste0(res$URL, " (", why, ")")
+            bad <- gsub("[\r\n]+", " ", gsub("%", "%25", bad, fixed = TRUE))
+            cat(paste0("::error title=Link check::", bad, "\n"), sep = "")
+            stop(NROW(res), " link(s) to fix, see above")
+          }
         shell: Rscript {0}
 
       - name: Spelling

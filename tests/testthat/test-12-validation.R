@@ -33,7 +33,7 @@ test_that("Hajek matches survey::svymean on simulated data", {
 
 test_that("Wilson CI achieves near-nominal coverage in simulation", {
   # Simulate many datasets and check CI coverage
-  set.seed(42)
+  withr::local_seed(42)
   n_reps <- 200
   true_p <- 0.15
   n_obs <- 100
@@ -59,7 +59,7 @@ test_that("Wilson CI achieves near-nominal coverage in simulation", {
 })
 
 test_that("Delay MLE recovers true parameters at n = 5000", {
-  set.seed(123)
+  withr::local_seed(123)
   true_mu <- 10
   true_size <- 3
   n <- 5000

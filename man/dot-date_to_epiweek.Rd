@@ -10,7 +10,7 @@
 \item{dates}{Date vector.}
 }
 \value{
-Character vector of epiweek labels.
+Character vector of epiweek labels, \code{NA} for a missing date.
 }
 \description{
 Convert Date vector to ISO epiweek strings (YYYY-Wnn)

@@ -166,8 +166,14 @@ surv_table <- function(x, digits = 3, percent = TRUE, ...) {
 #' @param target_lineage Character or `NULL`. Default `NULL` auto-selects.
 #' @param target_prevalence Numeric. For detection calculation. Default 0.01.
 #'
-#' @return A single-row tibble with columns: n_obs, n_strata, gini,
-#'   rate_ratio, effective_n, deff, detection_prob, mean_bias.
+#' @return A single-row tibble with columns `n_obs`, `n_strata`,
+#'   `n_lineages`, `gini`, `rate_min`, `rate_max`, `rate_ratio`,
+#'   `effective_n`, `deff`, `detection_at_1pct` (the detection probability
+#'   at `target_prevalence`), `mean_abs_bias_pp` (the mean absolute
+#'   difference between the Hajek and the naive prevalence of the target
+#'   lineage, in percentage points) and `target_lineage`. A missing lineage
+#'   is not counted in `n_lineages`; `n_obs`, `effective_n`, `deff` and
+#'   `detection_at_1pct` count every sequence of the design.
 #'
 #' @seealso [surv_report()], [surv_design()]
 #'
@@ -197,16 +203,13 @@ surv_quality <- function(design, target_lineage = NULL,
   eff_n <- .kish_eff_n(w_dat$weight)
 
   det <- surv_detection_probability(design, target_prevalence)
-
-  weighted <- surv_lineage_prevalence(design, target_lineage, method = "hajek")
-  naive <- surv_naive_prevalence(design, target_lineage)
-  bias <- mean(abs(weighted$estimates$prevalence - naive$estimates$prevalence),
-               na.rm = TRUE)
+  bias <- .mean_abs_bias(design, target_lineage)
+  lineages <- dat[[design$col_lineage]]
 
   tibble::tibble(
     n_obs = design$n_obs,
     n_strata = design$n_strata,
-    n_lineages = length(unique(dat[[design$col_lineage]])),
+    n_lineages = length(unique(lineages[!is.na(lineages)])),
     gini = round(gini, 3),
     rate_min = round(rate_range[1], 4),
     rate_max = round(rate_range[2], 4),
@@ -215,6 +218,7 @@ surv_quality <- function(design, target_lineage = NULL,
     deff = round(design$n_obs / eff_n, 3),
     detection_at_1pct = round(det$overall, 3),
     mean_abs_bias_pp = round(bias * 100, 2),
-    target_lineage = target_lineage
+    # NA when no sequence has a lineage, so that none was selected
+    target_lineage = target_lineage %||% NA_character_
   )
 }

@@ -19,15 +19,59 @@ surv_compare_allocations(
 
 \item{total_capacity}{Integer. Total sequences.}
 
-\item{target_prevalence}{Numeric. For detection objective.}
+\item{target_prevalence}{Numeric between 0 and 1. Prevalence of the
+variant among the sequences of the stratum in which it is present,
+used for \code{detection_prob} and for the \code{"max_detection"} strategy.
+Default 0.01.}
 
-\item{...}{Passed to \code{\link[=surv_optimize_allocation]{surv_optimize_allocation()}}.}
+\item{...}{Passed to \code{\link[=surv_optimize_allocation]{surv_optimize_allocation()}}. A \code{target_lineage}
+given here is also the lineage of \code{total_mse}.}
 }
 \value{
-A tibble comparing strategies.
+A tibble with one row per strategy and the columns \code{strategy},
+\code{total_mse}, \code{detection_prob} and \code{imbalance}.
 }
 \description{
-Compare multiple allocation strategies
+Allocates the same total capacity under each strategy and gives three
+criteria for each allocation.
+}
+\details{
+\code{"equal"} gives every stratum the same number of sequences.
+\code{"proportional"} rounds the targets \code{pi_h * total_capacity} by largest
+remainders: each target is rounded down, and the sequences left over go,
+one each, to the strata with the largest fractional parts; ties go to
+the larger target and then to the stratum that comes first in the
+design. Each stratum is therefore within one sequence of its target.
+Neither strategy applies a minimum per stratum or a budget. The other
+strategies are the objectives of \code{\link[=surv_optimize_allocation]{surv_optimize_allocation()}}, called
+with the arguments in \code{...}. All strategies and all columns use the same
+shares \code{pi_h} as \code{\link[=surv_optimize_allocation]{surv_optimize_allocation()}}: from the \code{n_positive}
+column of the population data, else from \code{pop_total}, else equal shares.
+
+With \code{n_h} the number of sequences allocated to stratum \code{h}:
+\itemize{
+\item \code{total_mse} is \code{V(n) = sum(pi_h^2 * p_h * (1 - p_h) / n_h)}, the
+criterion of \code{"min_mse"}, with the smoothed shares \code{p_h} of
+\code{target_lineage} described in \code{\link[=surv_optimize_allocation]{surv_optimize_allocation()}}; the
+lineage is the \code{target_lineage} given in \code{...}, else the most frequent
+lineage other than \code{"Other"}. It is \code{Inf} when a stratum with a
+positive share gets no sequences.
+\item \code{detection_prob} is \code{D(n) = sum(pi_h * (1 - (1 - p)^n_h))} with
+\code{p = target_prevalence}: the probability of sequencing at least one
+copy of a variant that is present in one stratum only, which is \code{h}
+with probability \code{pi_h}, at prevalence \code{p} among the sequences of that
+stratum.
+\item \code{imbalance} is \code{sum((n_h / sum(n_h) - pi_h)^2)}, the criterion of
+\code{"min_imbalance"}.
+}
+
+\code{"min_mse"} has the smallest \code{total_mse}, \code{"max_detection"} the largest
+\code{detection_prob} and \code{"min_imbalance"} the smallest \code{imbalance} of all
+allocations that give every stratum at least \code{min_per_stratum}
+sequences (2 unless set in \code{...}) and keep within a \code{budget} given in
+\code{...}. \code{"equal"} and \code{"proportional"} apply no minimum and no budget, so
+they can do better on a criterion when they give a stratum fewer
+sequences than the minimum or cost more than the budget.
 }
 \examples{
 sim <- surv_simulate(n_regions = 4, n_weeks = 10, seed = 1)

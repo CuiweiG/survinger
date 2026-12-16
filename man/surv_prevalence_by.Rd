@@ -29,7 +29,10 @@ surv_prevalence_by(
 }
 \value{
 A tibble with columns: group, time, lineage, prevalence, se,
-ci_lower, ci_upper, n_obs, effective_n.
+ci_lower, ci_upper, n_obs, effective_n. A group with fewer than five
+sequences, or in which no sequence has both a time value and a
+lineage, has one row with a missing \code{time}, \code{n_obs} 0 and missing
+estimates.
 }
 \description{
 Applies \code{\link[=surv_lineage_prevalence]{surv_lineage_prevalence()}} within subgroups defined by

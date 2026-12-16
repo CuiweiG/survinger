@@ -14,8 +14,14 @@ surv_quality(design, target_lineage = NULL, target_prevalence = 0.01)
 \item{target_prevalence}{Numeric. For detection calculation. Default 0.01.}
 }
 \value{
-A single-row tibble with columns: n_obs, n_strata, gini,
-rate_ratio, effective_n, deff, detection_prob, mean_bias.
+A single-row tibble with columns \code{n_obs}, \code{n_strata},
+\code{n_lineages}, \code{gini}, \code{rate_min}, \code{rate_max}, \code{rate_ratio},
+\code{effective_n}, \code{deff}, \code{detection_at_1pct} (the detection probability
+at \code{target_prevalence}), \code{mean_abs_bias_pp} (the mean absolute
+difference between the Hajek and the naive prevalence of the target
+lineage, in percentage points) and \code{target_lineage}. A missing lineage
+is not counted in \code{n_lineages}; \code{n_obs}, \code{effective_n}, \code{deff} and
+\code{detection_at_1pct} count every sequence of the design.
 }
 \description{
 Returns a single-row tibble of design quality indicators suitable

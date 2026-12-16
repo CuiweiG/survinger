@@ -1,23 +1,28 @@
+## Submission
+
+This is an update of survinger from 0.1.1 to 0.1.1.1.
+
+The stratified Horvitz-Thompson variance divided by n_h - 1 twice, so
+the standard error of the Horvitz-Thompson estimate in
+`surv_lineage_prevalence()` was too small in 0.1.0 and 0.1.1; point
+estimates and Wilson intervals were not affected. The update also fixes
+`surv_optimize_allocation()`, which could allocate more than
+`total_capacity`, the nonparametric delay fit and the post-stratified
+estimator, and adds `as_svydesign()` for use with the survey package.
+NEWS.md lists all changes.
+
 ## Test environments
 
-* Windows Server 2019, R 4.5.3 (local)
-* win-builder (R-devel) — planned after initial submission
+* local Windows 11, R 4.5.3, with all suggested packages
+* local Windows 11, R 4.6.1, without the suggested package survey, so
+  the tests that compare with it were skipped
+* win-builder, R-devel (2026-12-17 r91109 ucrt)
 
 ## R CMD check results
 
-0 errors | 0 warnings | 0 notes
+`R CMD check --as-cran` with the PDF manual gave 0 errors, 0 warnings
+and 0 notes on both local installs; win-builder reported Status: OK.
 
-## Downstream dependencies
+## Reverse dependencies
 
-This is a new package with no reverse dependencies.
-
-## Package description
-
-survinger provides tools for design-adjusted inference in pathogen
-genomic surveillance. It implements Horvitz-Thompson, Hajek, and
-post-stratified estimators for lineage prevalence under unequal
-sequencing rates, with Wilson score confidence intervals, constrained
-Neyman allocation optimization, right-truncation-corrected delay
-estimation, and delay-adjusted nowcasting. Methods are validated
-against the survey package (exact match with svymean) and on real
-ECDC surveillance data (99,093 sequences, 5 EU countries).
+There are no reverse dependencies on CRAN or Bioconductor.

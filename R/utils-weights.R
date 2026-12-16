@@ -11,13 +11,20 @@
 }
 
 #' Map stratum-level weights to individual observations
+#'
+#' A data column named `stratum_id`, `seq_rate` or `weight` is replaced by
+#' the value of the design: joined as it is, a data column `seq_rate` would
+#' be renamed and leave the sequencing rate without a column.
+#'
 #' @param design A surv_design object.
 #' @return Tibble with all data columns plus stratum_id, seq_rate, weight.
 #' @keywords internal
 .map_weights_to_obs <- function(design) {
   strata_vars <- design$strata_vars
   weight_info <- design$strata_info[c(strata_vars, "stratum_id", "seq_rate")]
-  dat <- dplyr::left_join(design$data, weight_info, by = strata_vars,
+  added <- setdiff(c("stratum_id", "seq_rate", "weight"), strata_vars)
+  dat <- design$data[setdiff(names(design$data), added)]
+  dat <- dplyr::left_join(dat, weight_info, by = strata_vars,
                           relationship = "many-to-one")
   dat[["weight"]] <- 1.0 / dat[["seq_rate"]]
   dat

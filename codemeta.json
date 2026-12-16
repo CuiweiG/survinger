@@ -3,7 +3,7 @@
   "@type": "SoftwareSourceCode",
   "identifier": "survinger",
   "name": "survinger",
-  "version": "0.1.1",
+  "version": "0.1.1.1",
   "description": "Provides tools for optimizing sequencing resource allocation and estimating pathogen lineage prevalence under real-world genomic surveillance conditions. Implements constrained allocation optimization for limited sequencing capacity across multiple regions and sample sources.",
   "license": "https://spdx.org/licenses/MIT",
   "codeRepository": "https://github.com/CuiweiG/survinger",

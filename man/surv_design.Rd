@@ -39,10 +39,14 @@ surv_design(
 
 \item{sequencing_rate}{Either a one-sided formula
 (\code{~ n_sequenced / n_positive}), a named numeric vector, or a
-data frame with strata columns and \code{seq_rate}.}
+data frame with strata columns and \code{seq_rate}. A data frame needs a
+row for every stratum of \code{population}.}
 
 \item{population}{Data frame with one row per stratum, containing
-stratification variables and population-level denominators.}
+stratification variables and population-level denominators. Every
+stratum that has sequences in \code{data} needs a row; otherwise an error
+names the strata that are missing. Strata without sequences are
+allowed.}
 
 \item{date_collected}{Column name for collection date.
 Default \code{"collection_date"}.}

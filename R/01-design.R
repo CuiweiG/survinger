@@ -13,9 +13,13 @@
 #'   (e.g., `~ region` or `~ region + source_type`).
 #' @param sequencing_rate Either a one-sided formula
 #'   (`~ n_sequenced / n_positive`), a named numeric vector, or a
-#'   data frame with strata columns and `seq_rate`.
+#'   data frame with strata columns and `seq_rate`. A data frame needs a
+#'   row for every stratum of `population`.
 #' @param population Data frame with one row per stratum, containing
-#'   stratification variables and population-level denominators.
+#'   stratification variables and population-level denominators. Every
+#'   stratum that has sequences in `data` needs a row; otherwise an error
+#'   names the strata that are missing. Strata without sequences are
+#'   allowed.
 #' @param date_collected Column name for collection date.
 #'   Default `"collection_date"`.
 #' @param date_reported Column name for report date.
@@ -68,6 +72,19 @@ surv_design <- function(data,
   data[[date_collected]] <- as.Date(data[[date_collected]])
   if (!is.null(date_reported)) data[[date_reported]] <- as.Date(data[[date_reported]])
 
+  # A stratum of the data without a row in `population` would get no
+  # sequencing rate, and its sequences a missing weight.
+  absent <- setdiff(unique(.make_strata_key(data, strata_vars)),
+                    .make_strata_key(population, strata_vars))
+  if (length(absent) > 0L) {
+    cli::cli_abort(c(
+      paste("{length(absent)} strat{?um/a} of {.arg data} {?has/have} no row",
+            "in {.arg population}: {.val {absent}}."),
+      "i" = paste("{.arg population} needs one row for each stratum that has",
+                  "sequences.")
+    ))
+  }
+
   # --- Compute strata info ---
   obs_counts <- data |>
     dplyr::group_by(dplyr::across(dplyr::all_of(strata_vars))) |>
@@ -87,6 +104,15 @@ surv_design <- function(data,
     info$seq_rate <- sequencing_rate[strata_key]
   } else if (is.data.frame(sequencing_rate)) {
     .assert_columns_exist(sequencing_rate, c(strata_vars, "seq_rate"))
+    absent <- setdiff(.make_strata_key(info, strata_vars),
+                      .make_strata_key(sequencing_rate, strata_vars))
+    if (length(absent) > 0L) {
+      cli::cli_abort(c(
+        paste("{length(absent)} strat{?um/a} of {.arg population} {?has/have}",
+              "no row in {.arg sequencing_rate}: {.val {absent}}."),
+        "i" = "{.arg sequencing_rate} needs one row for each stratum."
+      ))
+    }
     info <- dplyr::left_join(
       info |> dplyr::select(-dplyr::any_of("seq_rate")),
       sequencing_rate[c(strata_vars, "seq_rate")],
@@ -178,10 +204,16 @@ surv_update_rates <- function(design, new_rates) {
 }
 
 
-#' Override design weights with custom values
+#' Store custom stratum weights in a design
+#'
+#' In this version the estimators compute the weights from the sequencing
+#' rates, so weights set here are stored, and shown by `print()` and
+#' `summary()`, but do not change any estimate.
 #'
 #' @param design A `surv_design` object.
 #' @param weights Numeric vector of length equal to number of strata.
+#'   Weights must be finite, not missing and not negative, and at least one
+#'   must be positive; any other input is an error.
 #' @return Updated `surv_design`.
 #'
 #' @examples
@@ -193,7 +225,11 @@ surv_update_rates <- function(design, new_rates) {
 #' @export
 surv_set_weights <- function(design, weights) {
   .assert_surv_design(design)
-  checkmate::assert_numeric(weights, len = design$n_strata, lower = 0)
+  checkmate::assert_numeric(weights, len = design$n_strata, lower = 0,
+                            finite = TRUE, any.missing = FALSE)
+  if (all(weights == 0)) {
+    cli::cli_abort("{.arg weights} must contain at least one positive value.")
+  }
   design$weights$weight <- weights
   design$weights$weight_normalized <- weights / mean(weights)
   design

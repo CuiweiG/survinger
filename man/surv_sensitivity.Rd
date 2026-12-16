@@ -26,7 +26,10 @@ includes delay-adjusted estimates.}
 }
 \value{
 A tibble with one row per method-time combination, columns:
-method, time, prevalence, se, ci_lower, ci_upper.
+method, time, prevalence, se, ci_lower, ci_upper. If the population
+sizes cannot be used for post-stratification (see
+\code{\link[=surv_lineage_prevalence]{surv_lineage_prevalence()}}), the post-stratified rows are left out
+with a warning.
 }
 \description{
 Runs all three prevalence estimators and delay/no-delay variants

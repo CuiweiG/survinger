@@ -17,7 +17,10 @@
 #' @param conf_level Numeric. Default 0.95.
 #'
 #' @return A tibble with columns: group, time, lineage, prevalence, se,
-#'   ci_lower, ci_upper, n_obs, effective_n.
+#'   ci_lower, ci_upper, n_obs, effective_n. A group with fewer than five
+#'   sequences, or in which no sequence has both a time value and a
+#'   lineage, has one row with a missing `time`, `n_obs` 0 and missing
+#'   estimates.
 #'
 #' @seealso [surv_lineage_prevalence()], [surv_filter()]
 #'
@@ -42,27 +45,43 @@ surv_prevalence_by <- function(design,
 
   groups <- sort(unique(design$data[[by]]))
 
-  purrr::map_dfr(groups, function(g) {
+  # a missing time of the type of the time column, so that the row of a
+  # group that has no estimate can be bound to the estimates of the others
+  resolved <- .resolve_time_column(design$data, time,
+                                   design$col_date_collected)
+  no_time <- resolved$data[[resolved$col]][NA_integer_]
+
+  # the row of a group that has no estimate
+  no_estimate <- function(g) {
+    tibble::tibble(
+      group = g, time = no_time, lineage = lineage,
+      prevalence = NA_real_, se = NA_real_,
+      ci_lower = NA_real_, ci_upper = NA_real_,
+      n_obs = 0L, effective_n = NA_real_
+    )
+  }
+
+  by_group <- function(g) {
     sub_design <- tryCatch(
       surv_filter(design, .data[[by]] == g),
       error = function(e) NULL
     )
     if (is.null(sub_design) || sub_design$n_obs < 5L) {
-      return(tibble::tibble(
-        group = g, time = NA_character_, lineage = lineage,
-        prevalence = NA_real_, se = NA_real_,
-        ci_lower = NA_real_, ci_upper = NA_real_,
-        n_obs = 0L, effective_n = NA_real_
-      ))
+      return(no_estimate(g))
     }
 
     prev <- surv_lineage_prevalence(sub_design, lineage, time, method,
                                     conf_level, min_obs = 1L)
     est <- prev$estimates
+    # no sequence of the group has both a time value and a lineage
+    if (nrow(est) == 0L) return(no_estimate(g))
     est$group <- g
     est[c("group", "time", "lineage", "prevalence", "se",
           "ci_lower", "ci_upper", "n_obs", "effective_n")]
-  })
+  }
+
+  # one warning of each kind for the records left out of all groups
+  .with_one_warning(purrr::map_dfr(groups, by_group), combine = sum)
 }
 
 
@@ -80,7 +99,10 @@ surv_prevalence_by <- function(design,
 #' @param conf_level Numeric. Default 0.95.
 #'
 #' @return A tibble with one row per method-time combination, columns:
-#'   method, time, prevalence, se, ci_lower, ci_upper.
+#'   method, time, prevalence, se, ci_lower, ci_upper. If the population
+#'   sizes cannot be used for post-stratification (see
+#'   [surv_lineage_prevalence()]), the post-stratified rows are left out
+#'   with a warning.
 #'
 #' @seealso [surv_lineage_prevalence()], [surv_adjusted_prevalence()]
 #'
@@ -99,26 +121,40 @@ surv_sensitivity <- function(design, lineage,
   checkmate::assert_string(lineage)
 
   methods <- c("naive", "horvitz_thompson", "hajek", "poststratified")
-  results <- purrr::map_dfr(methods, function(m) {
-    if (m == "naive") {
-      est <- surv_naive_prevalence(design, lineage, time, conf_level)$estimates
-    } else {
-      est <- surv_lineage_prevalence(design, lineage, time, m,
-                                     conf_level)$estimates
-    }
-    est$method <- m
-    est[c("method", "time", "prevalence", "se", "ci_lower", "ci_upper",
-          "n_obs", "effective_n")]
-  })
-
-  # Add delay-adjusted if delay_fit provided
-  if (!is.null(delay_fit)) {
-    adj <- surv_adjusted_prevalence(design, delay_fit, lineage, time,
-                                   conf_level = conf_level)$estimates
-    adj$method <- "adjusted"
-    adj_cols <- intersect(names(results), names(adj))
-    results <- dplyr::bind_rows(results, adj[adj_cols])
+  pop_problem <- .ps_pop_problem(design$strata_info,
+                                 .ps_pop_column(design$strata_info))
+  if (!is.null(pop_problem)) {
+    cli::cli_warn(c(
+      pop_problem,
+      "i" = "The post-stratified rows are left out."
+    ))
+    methods <- setdiff(methods, "poststratified")
   }
+  # Every method leaves out the same records, those without a time value
+  # or a lineage, so their warnings are replaced by one of each kind.
+  .with_one_warning({
+    results <- purrr::map_dfr(methods, function(m) {
+      if (m == "naive") {
+        est <- surv_naive_prevalence(design, lineage, time,
+                                     conf_level)$estimates
+      } else {
+        est <- surv_lineage_prevalence(design, lineage, time, m,
+                                       conf_level)$estimates
+      }
+      est$method <- m
+      est[c("method", "time", "prevalence", "se", "ci_lower", "ci_upper",
+            "n_obs", "effective_n")]
+    })
+
+    # Add delay-adjusted if delay_fit provided
+    if (!is.null(delay_fit)) {
+      adj <- surv_adjusted_prevalence(design, delay_fit, lineage, time,
+                                      conf_level = conf_level)$estimates
+      adj$method <- "adjusted"
+      adj_cols <- intersect(names(results), names(adj))
+      results <- dplyr::bind_rows(results, adj[adj_cols])
+    }
+  })
 
   results$method <- factor(results$method,
     levels = c("naive", "horvitz_thompson", "hajek", "poststratified", "adjusted"))
@@ -136,7 +172,8 @@ surv_sensitivity <- function(design, lineage,
 #' @param design A `surv_design` object.
 #' @param prevalence_range Numeric vector of prevalences to evaluate.
 #'   Default `seq(0.001, 0.05, by = 0.001)`.
-#' @param delay_fit Optional `surv_delay_fit`.
+#' @param delay_fit Optional `surv_delay_fit`. A fit with strata is an
+#'   error, because one reporting probability is applied to every stratum.
 #' @param thresholds Numeric vector of detection thresholds to mark.
 #'   Default `c(0.5, 0.8, 0.95)`.
 #'
@@ -161,6 +198,9 @@ surv_power_curve <- function(design,
                              delay_fit = NULL,
                              thresholds = c(0.50, 0.80, 0.95)) {
   .assert_surv_design(design)
+  if (!is.null(delay_fit)) {
+    .assert_unstratified_delay_fit(delay_fit, "surv_power_curve")
+  }
 
   det_probs <- vapply(prevalence_range, function(p) {
     surv_detection_probability(design, p, delay_fit = delay_fit)$overall
