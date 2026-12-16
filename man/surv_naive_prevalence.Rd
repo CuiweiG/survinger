@@ -20,6 +20,9 @@ A \code{surv_prevalence} object with \code{method = "naive"}.
 }
 \description{
 Simple proportion without design correction. Useful as baseline.
+Sequences whose time value or lineage is missing are left out as in
+\code{\link[=surv_lineage_prevalence]{surv_lineage_prevalence()}}, with the same warnings; when none has a time
+value, or none has a lineage, \code{estimates} has no rows.
 }
 \examples{
 sim <- surv_simulate(n_regions = 3, n_weeks = 10, seed = 1)

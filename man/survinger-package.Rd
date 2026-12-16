@@ -6,7 +6,7 @@
 \alias{survinger-package}
 \title{survinger: Design-Adjusted Inference for Pathogen Lineage Surveillance}
 \description{
-Provides tools for optimizing sequencing resource allocation and estimating pathogen lineage prevalence under real-world genomic surveillance conditions. Implements constrained allocation optimization for limited sequencing capacity across multiple regions and sample sources. Includes Horvitz-Thompson and post-stratified estimators that account for unequal sequencing rates, delay-adjusted nowcasting for right-censored reporting data, and combined design-weighted delay-corrected inference with uncertainty propagation.
+Provides tools for optimizing sequencing resource allocation and estimating pathogen lineage prevalence under real-world genomic surveillance conditions. Implements constrained allocation optimization for limited sequencing capacity across multiple regions and sample sources. Includes Horvitz-Thompson and post-stratified estimators that account for unequal sequencing rates, delay-adjusted nowcasting for right-truncated reporting data, and combined design-weighted delay-corrected inference whose standard errors include sampling and reporting variability but treat the fitted delay distribution as known.
 }
 \seealso{
 Useful links:

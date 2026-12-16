@@ -27,25 +27,97 @@ surv_nowcast_lineage(
 
 \item{design}{A \code{surv_design} object.}
 
-\item{delay_fit}{A \code{surv_delay_fit} object.}
+\item{delay_fit}{A \code{surv_delay_fit} object. If it is stratified, its
+stratification variables must be columns of the design data.}
 
-\item{lineage}{Character or \code{NULL}. Target lineage.}
+\item{lineage}{Name of the target lineage, or \code{NULL}. When it is given,
+records whose lineage is missing are left out, with a warning, as in
+\code{\link[=surv_lineage_prevalence]{surv_lineage_prevalence()}}. With \code{NULL} (default) every record is
+counted.}
 
-\item{time}{Character. Default \code{"epiweek"}.}
+\item{time}{Character. Default \code{"epiweek"}. Records whose time value is
+missing are left out, with a warning that gives their number.}
 
-\item{horizon}{Integer. Recent periods to nowcast. Default 4.}
+\item{horizon}{Integer. Number of most recent periods marked as nowcast
+in the column \code{is_nowcast}. Default 4. It changes nothing else: every
+period is estimated in the same way, whatever \code{horizon} is.}
 
-\item{ref_date}{Date or \code{NULL}. Default max report date.}
+\item{ref_date}{Date or \code{NULL}. Date as of which the counts are taken.
+Default is the last report date in the data, or the current date if
+the design has no report date column. Only records reported on or
+before \code{ref_date} are counted, and a message gives the number of
+records set aside. With the default, these are the records without a
+report date.}
 
-\item{method}{Character: \code{"direct"} (default) or \code{"em"}.}
+\item{method}{Character. \code{"direct"} (default). \code{"em"} is deprecated: it
+gives a warning and returns the \code{"direct"} result.}
 }
 \value{
 Invisibly returns the input object.
 
-A \code{surv_nowcast} object.
+A \code{surv_nowcast} object. Its \code{estimates} tibble has one row per
+period, with columns \code{time}, \code{n_observed}, \code{median_collection},
+\code{days_ago}, \code{report_prob}, \code{n_estimated}, \code{se}, \code{ci_lower}, \code{ci_upper}
+and \code{is_nowcast}, which marks the last \code{horizon} periods and is the
+only column that depends on \code{horizon}.
 }
 \description{
-Nowcast lineage counts correcting for reporting delays
+Estimates, for each period, the number of sequences that will have been
+reported once reporting is complete, from the number reported by a
+reference date and a fitted reporting delay distribution.
+}
+\details{
+For each period, \code{n_observed} is the number of records and \code{days_ago}
+the number of days from their median collection date to \code{ref_date}. With
+\code{r} the reporting probability at \code{days_ago} under \code{delay_fit}, or 0.01
+if it is smaller,
+
+\code{n_estimated = n_observed / r}.
+
+Each period therefore uses the reporting probability at the median
+collection date of its records, not one for each record; with a
+stratified delay fit, one for each delay stratum at that date, as below.
+In the most recent periods, where the reporting probability changes
+quickly with the collection date, this is an approximation.
+
+If \code{N} sequences of the period will be reported in the end and each of
+them has been reported by \code{ref_date} with probability \code{r}, independently
+of the others, \code{n_observed} is binomial and \code{n_observed / r} has mean
+\code{N} and variance \code{N * (1 - r) / r}. \code{se} is the square root of this
+variance with \code{n_estimated} in place of \code{N}, and the interval is
+\code{n_estimated} plus or minus 1.96 \code{se}, cut at 0. \code{r} is treated as
+known: the uncertainty of the fitted delay distribution is not included.
+
+With a stratified delay fit, each record belongs to the delay stratum
+given by its values of the stratification variables. The counts of the
+delay strata are nowcast separately and added, and so are their
+variances:
+
+\code{n_estimated = sum(n_s / r_s)} and \code{se^2 = sum(n_s * (1 - r_s) / r_s^2)},
+
+where \code{n_s} is the number of records of the period in delay stratum \code{s}
+and \code{r_s} the reporting probability of that stratum at the \code{days_ago} of
+the period. \code{report_prob} is then \code{n_observed / n_estimated}. If the
+delay distribution is the same in every stratum, this is the result
+without strata. It is an error if a stratification variable is not in
+the design data, if a record has a missing value of one, or if a stratum
+in the data has no fitted delay.
+
+Records that were reported after \code{ref_date}, or have no report date, are
+set aside before counting, so the result is the nowcast that could have
+been made on that date. It is an error if no record of the design data
+has a report date. A design without a report date column is used as it
+is.
+
+With a column as \code{time}, a record can have a time value and no
+collection date. It is counted in its period, and the median collection
+date is taken over the records that have one. A period in which no
+record has a collection date gets a missing nowcast, with a warning.
+
+\code{method = "em"} was an iteration that started at its own fixed point,
+\code{n_observed / r}, so its estimates were those of \code{"direct"}; its
+standard error was that of \code{"direct"} divided by \code{sqrt(r)}, which does
+not follow from the binomial model above.
 }
 \examples{
 sim <- surv_simulate(n_regions = 3, n_weeks = 12, seed = 1)

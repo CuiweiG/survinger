@@ -57,6 +57,29 @@ test_that("surv_report runs without error", {
   expect_true("detection_prob" %in% names(result))
 })
 
+test_that("surv_report calls the weighted-naive gap a difference", {
+  sim <- surv_simulate(n_regions = 3, n_weeks = 8, seed = 6)
+  d <- surv_design(sim$sequences, ~ region,
+                   sim$population[c("region", "seq_rate")], sim$population)
+  shown <- character(0)
+  result <- withCallingHandlers(
+    surv_report(d),
+    message = function(m) {
+      shown <<- c(shown, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  shown <- cli::ansi_strip(shown)
+  # Before, the line read "Mean |weighted - naive| bias: ...".
+  line <- grep("weighted - naive", shown, fixed = TRUE, value = TRUE)
+  expect_length(line, 1L)
+  expect_match(line, paste0("Mean |weighted - naive| difference: ",
+                            round(result$mean_bias * 100, 2),
+                            " percentage points"), fixed = TRUE)
+  expect_false(any(grepl("bias", shown, fixed = TRUE)))
+})
+
+
 test_that("lineage suggestion warning fires for misspelled lineage", {
   sim <- surv_simulate(n_regions = 3, n_weeks = 8, seed = 7)
   d <- surv_design(sim$sequences, ~ region,

@@ -26,31 +26,99 @@ surv_adjusted_prevalence(
 
 \item{...}{Additional arguments (unused).}
 
-\item{design}{A \code{surv_design} object.}
+\item{design}{A \code{surv_design} object with a report date column.}
 
-\item{delay_fit}{A \code{surv_delay_fit} object.}
+\item{delay_fit}{A \code{surv_delay_fit} object. If it is stratified, its
+stratification variables must be columns of the design data.}
 
-\item{lineage}{Character. Target lineage.}
+\item{lineage}{Character. Target lineage. Records whose lineage is
+missing are left out, with a warning, as in \code{\link[=surv_lineage_prevalence]{surv_lineage_prevalence()}}.}
 
-\item{time}{Character. Default \code{"epiweek"}.}
+\item{time}{Character. Default \code{"epiweek"}. Records whose time value is
+missing are left out, with a warning that gives their number.}
 
-\item{prevalence_method}{Character. Default \code{"hajek"}.}
+\item{prevalence_method}{Character. Method of the \code{design_component},
+passed to \code{\link[=surv_lineage_prevalence]{surv_lineage_prevalence()}}. Default \code{"hajek"}.}
 
-\item{nowcast_method}{Character. Default \code{"direct"}.}
+\item{nowcast_method}{Character. Method of the \code{delay_component}, passed
+to \code{\link[=surv_nowcast_lineage]{surv_nowcast_lineage()}}. Default \code{"direct"}. \code{"em"} is deprecated:
+it gives a warning and the \code{"direct"} result.}
 
 \item{conf_level}{Numeric. Default 0.95.}
 
-\item{bootstrap_n}{Integer. 0 for delta method, >0 for bootstrap.
-Default 0.}
+\item{bootstrap_n}{Deprecated and ignored. No bootstrap is implemented:
+the standard error is always the delta-method one described in
+Details, which does not include the uncertainty of the fitted delay
+distribution. A value above 0 gives a deprecation warning. Default 0.}
 }
 \value{
 Invisibly returns the input object.
 
-A \code{surv_adjusted} object.
+A \code{surv_adjusted} object. Its \code{estimates} tibble has one row per
+period, with columns \code{time}, \code{lineage}, \code{n_obs_raw}, \code{n_obs_adjusted}
+(\code{sum(n_c / r_c)}), \code{prevalence}, \code{se}, \code{ci_lower}, \code{ci_upper} and
+\code{mean_report_prob}, the mean of \code{r_c} weighted by \code{n_c}.
 }
 \description{
-Simultaneously corrects for unequal sequencing rates and
-right-truncation from reporting delays.
+Estimates the prevalence of a lineage in each period from the sequences
+reported by the reference date of a delay fit. Each record is weighted by
+its design weight divided by the probability, under the fitted delay
+distribution, that a record of its cell had been reported by that date.
+}
+\details{
+The reference date is that of \code{delay_fit}, \code{delay_fit$diagnostics$ref_date},
+or, for a fit without one, the last report date in the design data. Only
+the records collected and reported on or before the reference date are
+used, so that the data are those that were available on that date, and a
+message gives the number of records set aside. The cut updates the
+per-stratum counts of sequences of the design but not its sequencing
+rates, which stay as the design computed them. It is an error if the
+design has no report date column or if no record is left.
+
+The records of a period are grouped into cells by design stratum and, if
+\code{delay_fit} is stratified, by delay stratum. Cell \code{c} has \code{n_c} records,
+\code{y_c} of them of the target lineage, the design weight \code{w_c} and a
+reporting probability \code{r_c}. \code{r_c} is the fitted delay distribution, of
+the delay stratum of the cell if the fit is stratified, at the number of
+days from the median collection date of the records of the period and
+design stratum to the reference date; it is not taken below 0.01. The
+estimate is
+
+\code{prevalence = sum(w_c * y_c / r_c) / sum(w_c * n_c / r_c)}.
+
+Taking \code{r_c} at the median collection date of the period and design
+stratum, rather than at the collection date of each record, is an
+approximation. In the most recent periods, where the reporting
+probability changes quickly with the collection date, it can bias the
+estimate slightly.
+
+If \code{r_c} is the same in every cell of a period, it cancels and the
+estimate is the Hajek estimate of \code{\link[=surv_lineage_prevalence]{surv_lineage_prevalence()}}. With a
+delay fit without strata, the cells of a period differ in \code{r_c} only
+through their median collection dates, so the delay adjustment changes
+the estimate little. With a stratified delay fit each delay stratum has
+its own \code{r_c}: cells that report more slowly get more weight, and the
+estimate differs from the Hajek estimate when these cells also differ in
+the proportion of the lineage. It is an error if a stratification
+variable of the fit is not in the design data, if a record has a missing
+value of one, or if a stratum in the data has no fitted delay.
+
+\code{se} is the square root of the sum of two terms. The design term is
+\code{p * (1 - p) * sum(w_c^2 * n_c) / sum(w_c * n_c)^2}, where
+\code{p = sum(w_c * y_c) / sum(w_c * n_c)} is the estimate without delay
+adjustment. The delay term is
+\code{sum(w_c^2 * y_c * (1 - r_c) / r_c^2) / sum(w_c * n_c / r_c)^2}: the
+binomial variance of \code{y_c / r_c}, as in \code{\link[=surv_nowcast_lineage]{surv_nowcast_lineage()}}, for
+the numerator, with the denominator taken as fixed. The interval is the
+estimate plus or minus the normal quantile times \code{se}, cut to 0 and 1.
+The reporting probabilities \code{r_c} are treated as known: \code{se} does not
+include the uncertainty of the fitted delay distribution, so the
+interval is too narrow when that uncertainty is not small.
+
+\code{prevalence_method} and \code{nowcast_method} change only the
+\code{design_component} and \code{delay_component} of the result, not \code{estimates}.
+Both components are computed from the records used for \code{estimates}, and
+the \code{delay_component} as of the reference date.
 }
 \examples{
 sim <- surv_simulate(n_regions = 3, n_weeks = 12, seed = 1)

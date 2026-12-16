@@ -9,18 +9,26 @@ surv_quality(design, target_lineage = NULL, target_prevalence = 0.01)
 \arguments{
 \item{design}{A \code{surv_design} object.}
 
-\item{target_lineage}{Character or \code{NULL}. Default \code{NULL} auto-selects.}
+\item{target_lineage}{Character or \code{NULL}. Default \code{NULL} selects the
+lineage as \code{\link[=surv_report]{surv_report()}} does. If no sequence has a lineage, none is
+selected: \code{target_lineage} is then \code{NA} and \code{mean_abs_bias_pp} \code{NaN}.}
 
 \item{target_prevalence}{Numeric. For detection calculation. Default 0.01.}
 }
 \value{
-A single-row tibble with columns: n_obs, n_strata, gini,
-rate_ratio, effective_n, deff, detection_prob, mean_bias.
+A single-row tibble with columns \code{n_obs}, \code{n_strata},
+\code{n_lineages}, \code{gini}, \code{rate_min}, \code{rate_max}, \code{rate_ratio},
+\code{effective_n}, \code{deff}, \code{detection_at_1pct} (the detection probability
+at \code{target_prevalence}), \code{mean_abs_bias_pp} (despite its name, not an
+estimate of bias: the mean absolute difference between the weighted
+(Hajek) and the naive estimates of the target lineage over the periods
+that have both, in percentage points) and \code{target_lineage}. A missing
+lineage is not counted in \code{n_lineages}; \code{n_obs}, \code{effective_n}, \code{deff}
+and \code{detection_at_1pct} count every sequence of the design.
 }
 \description{
-Returns a single-row tibble of design quality indicators suitable
-for inclusion in manuscripts. Analogous to \code{broom::glance()} but
-for the surveillance design itself.
+Returns a single-row tibble of design quality indicators, in the
+manner of \code{broom::glance()} but for the surveillance design itself.
 }
 \examples{
 sim <- surv_simulate(n_regions = 3, n_weeks = 10, seed = 1)

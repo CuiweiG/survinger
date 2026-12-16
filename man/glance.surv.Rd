@@ -19,7 +19,12 @@
 \item{...}{Additional arguments (currently unused).}
 }
 \value{
-A single-row tibble with key summary statistics.
+A single-row tibble with key summary statistics. For a
+\code{surv_delay_fit}, \code{n_observations} is the number of records used in
+the fit, and \code{mean_delay} and \code{median_delay} are the mean and the
+median of their delays as observed. These are not corrected for right
+truncation, which hides long delays of recent records, so they are in
+general below the mean and the median of the fitted distribution.
 }
 \description{
 One-row summary of survinger model

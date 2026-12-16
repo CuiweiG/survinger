@@ -2,7 +2,7 @@
 % Please edit documentation in R/99-pub-theme.R
 \name{theme_survinger}
 \alias{theme_survinger}
-\title{Publication-quality ggplot2 theme}
+\title{A minimal ggplot2 theme with a panel border}
 \usage{
 theme_survinger(base_size = 11, base_family = "")
 }
@@ -15,8 +15,8 @@ theme_survinger(base_size = 11, base_family = "")
 A ggplot2 theme object.
 }
 \description{
-A clean, high-contrast theme suitable for journal publication.
-Follows Nature/Lancet figure guidelines.
+Based on \code{\link[ggplot2:ggtheme]{ggplot2::theme_minimal()}}, with light major grid lines, no
+minor grid lines, a dark panel border and the legend at the bottom.
 }
 \examples{
 library(ggplot2)

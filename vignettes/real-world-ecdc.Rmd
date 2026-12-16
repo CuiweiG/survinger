@@ -1,8 +1,8 @@
 ---
-title: "Real-World Case Study: European COVID-19 Genomic Surveillance"
+title: "Case Study: European COVID-19 Variant Counts from ECDC"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Real-World Case Study: European COVID-19 Genomic Surveillance}
+  %\VignetteIndexEntry{Case Study: European COVID-19 Variant Counts from ECDC}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -10,23 +10,29 @@ vignette: >
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
                       fig.width = 7, fig.height = 4.5, dev = "png")
-has_figs <- file.exists("figures/ecdc_rates.png")
 ```
 
 ## Motivation
 
-The examples in other vignettes use simulated data. Here we demonstrate
-survinger on **real surveillance data** from the European Centre for Disease
-Prevention and Control (ECDC), showing that design weighting produces
-meaningfully different estimates than naive methods.
+The examples in other vignettes use simulated data. This one starts from the
+weekly variant counts published by the European Centre for Disease Prevention
+and Control (ECDC). The individual records are **reconstructed from those
+aggregate counts**: collection dates within each week and reporting delays are
+simulated, and the sequencing rates are approximate. The case study therefore
+shows how much design weighting changes the estimates. It cannot show how
+close either estimate is to the true prevalence, which is not known.
 
 ## Data source
 
 We use the ECDC's open COVID-19 variant surveillance dataset, which reports
 weekly variant detections by EU/EEA country. The data is publicly available
-at <https://opendata.ecdc.europa.eu/covid19/virusvariant/>.
+at <https://opendata.ecdc.europa.eu/covid19/virusvariant/>. The example uses
+the rows that ECDC takes from GISAID. ECDC's file also has rows from TESSy,
+which largely report the same sequences, so they are left out. Each weekly
+count of a variant in a country becomes that many records, without a cap,
+which gives 115,799 records for 2023.
 
-Five countries with dramatically different sequencing capacities:
+The approximate sequencing rates of the five countries differ widely:
 
 | Country   | Approx. sequencing rate | Category  |
 |-----------|------------------------|-----------|
@@ -36,10 +42,17 @@ Five countries with dramatically different sequencing capacities:
 | Poland    | ~0.8%                  | Low       |
 | Romania   | ~0.3%                  | Very low  |
 
-This 40-fold range means naive prevalence estimates are dominated by
-Denmark, even though it represents a small fraction of European population.
+Because of this 40-fold range, a count of sequences gives Denmark far more
+weight than its share of the cases: Denmark has 17% of the reconstructed
+records but 4% of the cases implied by the approximate rates, and Romania
+2% of the records but 15% of the cases.
 
 ## Setting up the design
+
+The object `ecdc_surveillance` is not shipped with the package. It is built
+by `data-raw/process_ecdc.R` in the GitHub repository
+(<https://github.com/CuiweiG/survinger>), which saves it to
+`data-raw/ecdc_surveillance.rds`; the code below needs it.
 
 ```{r design, eval = FALSE}
 library(survinger)
@@ -56,55 +69,77 @@ design <- surv_design(
 
 ## Sequencing inequality
 
-```{r rates-plot, echo = FALSE, eval = has_figs, out.width = "100%"}
-knitr::include_graphics("figures/ecdc_rates.png")
+Denmark sequences a share of its cases about 40 times larger than Romania
+does; across the five approximate rates the **Gini coefficient is 0.54**.
+
+## Weighted and naive estimates
+
+```{r compare, eval = FALSE}
+weighted <- surv_lineage_prevalence(design, "XBB.1.5-like")
+naive <- surv_naive_prevalence(design, "XBB.1.5-like")
+difference <- naive$estimates$prevalence - weighted$estimates$prevalence
 ```
 
-Denmark sequences over 40 times more per capita than Romania ---
-a **Gini coefficient of 0.54** indicating high inequality.
+In this example the naive estimate differs from the design-weighted
+estimate by **2.4 percentage points** on average for the XBB.1.5-like
+lineages over 46 weeks, and by up to 7.9 points in a single week. It is the
+lower of the two in 30 of the 46 weeks: Denmark and Germany have larger
+shares of the records than of the cases, and less XBB.1.5-like than the
+weighted estimate in most weeks. A difference of that size can move an
+estimate across a prevalence threshold used for decisions.
 
-## The bias problem: weighted vs naive
+## Allocation of 1,000 sequences
 
-```{r compare-plot, echo = FALSE, eval = has_figs, out.width = "100%"}
-knitr::include_graphics("figures/ecdc_compare.png")
-```
-
-**Key finding:** On this real European data, the naive estimate
-deviates from the design-weighted estimate by an average of
-**3.8 percentage points** --- enough to change public health
-decision-making about variant risk levels.
-
-## Optimal resource allocation
-
-```{r alloc-plot, echo = FALSE, eval = has_figs, out.width = "100%"}
-knitr::include_graphics("figures/ecdc_allocation.png")
-```
+For these data,
+`surv_optimize_allocation(design, "min_mse", total_capacity = 1000)` gives
+415 sequences to France, 276 to Germany, 151 to Romania, 123 to Poland and
+35 to Denmark. This is the integer allocation, with at least 2 sequences
+per country, that has the smallest variance of the stratified estimate of
+the share of XBB.1.5-like, the most frequent lineage other than "Other".
+The shares of the countries are taken from `n_positive`, and the share of
+XBB.1.5-like in each country from all its records.
 
 ## Delay correction and nowcasting
 
-```{r delay-plot, echo = FALSE, eval = has_figs, out.width = "100%"}
-knitr::include_graphics("figures/ecdc_delay.png")
+```{r delay, eval = FALSE}
+delay <- surv_estimate_delay(design)
+nowcast <- surv_nowcast_lineage(design, delay, "XBB.1.5-like")
+adjusted <- surv_adjusted_prevalence(design, delay, "XBB.1.5-like")
 ```
 
-```{r nowcast-plot, echo = FALSE, eval = has_figs, out.width = "100%"}
-knitr::include_graphics("figures/ecdc_nowcast.png")
-```
+The reporting delays of the reconstructed records were drawn from a
+negative binomial distribution with mean 12 days and size 3
+(`data-raw/process_ecdc.R`); `surv_estimate_delay()` fits a negative
+binomial with mean 12.0 days and size 2.99. The records are not cut off at
+a reporting date: every simulated report is in the data. The reference
+date of the fit is the last report date, 2024-01-05, which is 49 days
+after the median collection date of the last week (2023-W46), so the
+reporting probability is above 0.999 in every week. The nowcast therefore
+adds less than 0.1% to the observed number of XBB.1.5-like sequences in
+any week.
 
 ## Combined correction
 
-```{r adjusted-plot, echo = FALSE, eval = has_figs, out.width = "100%"}
-knitr::include_graphics("figures/ecdc_adjusted.png")
-```
+For the same reason, the estimates of `surv_adjusted_prevalence()` differ
+from the Hajek estimates by less than 0.001 percentage points in every
+week. The delay correction changes the estimates only when the most recent
+records are still incomplete, which is not the case here.
 
 ## Key takeaways
 
-1. **Sequencing inequality is real and large** (40-fold range, Gini = 0.54).
-2. **Naive estimates are biased** (3.8 pp average difference).
-3. **Design weighting corrects this** using inverse-probability weights.
-4. **Delay correction matters** for the most recent 2--3 weeks.
-5. **survinger handles all of this** in a unified pipeline.
+1. **Sequencing rates differ widely** (about 40-fold in the approximate
+   rates used here, Gini = 0.54).
+2. **Naive counts lean toward the countries that sequence most** (2.4 pp
+   average difference from the weighted estimate).
+3. **Design weighting removes that dependence** using inverse-probability
+   weights.
+4. **Delay correction changes nothing here**: every simulated report is in
+   the data, so the reporting probability of every week is above 0.999.
+5. **One design object serves every step**: the same `design` is passed to
+   the prevalence, allocation, delay and nowcasting functions above.
 
 ## Reproducibility
 
-The full processing script is in `data-raw/process_ecdc.R` in the
-package source. Raw data from ECDC can be re-downloaded at any time.
+The full processing script is `data-raw/process_ecdc.R` in the GitHub
+repository (<https://github.com/CuiweiG/survinger>); it is not part of the
+package. Raw data from ECDC can be re-downloaded at any time.

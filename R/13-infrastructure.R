@@ -17,6 +17,11 @@
 #' @param population Population data frame.
 #' @param lineage Character. Target lineage to estimate.
 #' @param correct_delay Logical. Apply delay correction? Default `FALSE`.
+#'   With `TRUE`, the delay distribution is fitted by
+#'   [surv_estimate_delay()] from every record with a collection and a
+#'   report date, whatever its lineage, also a missing one, and the
+#'   prevalence is that of [surv_adjusted_prevalence()], which leaves out
+#'   the records whose lineage is missing.
 #' @param method Character. Prevalence method. Default `"hajek"`.
 #' @param ... Additional arguments passed to [surv_design()].
 #'
@@ -99,13 +104,14 @@ surv_bind <- function(...) {
 }
 
 
-# ---- Automatic knitr printing ----
+# ---- Tables for reports ----
 
 #' Format prevalence results for knitr tables
 #'
-#' Produces a publication-ready summary table from any survinger result.
-#' Automatically called when objects are printed inside RMarkdown chunks
-#' if `knitr` is loaded.
+#' Produces a summary table from a survinger result. It is not called
+#' automatically: printing a result in an R Markdown chunk uses its
+#' `print()` method. To show the table in a document, pass the result of
+#' `surv_table()` to a table function such as `knitr::kable()`.
 #'
 #' @param x A survinger result object.
 #' @param digits Integer. Decimal places for prevalence. Default 3.
@@ -158,16 +164,24 @@ surv_table <- function(x, digits = 3, percent = TRUE, ...) {
 
 #' Compute surveillance quality metrics
 #'
-#' Returns a single-row tibble of design quality indicators suitable
-#' for inclusion in manuscripts. Analogous to `broom::glance()` but
-#' for the surveillance design itself.
+#' Returns a single-row tibble of design quality indicators, in the
+#' manner of `broom::glance()` but for the surveillance design itself.
 #'
 #' @param design A `surv_design` object.
-#' @param target_lineage Character or `NULL`. Default `NULL` auto-selects.
+#' @param target_lineage Character or `NULL`. Default `NULL` selects the
+#'   lineage as [surv_report()] does. If no sequence has a lineage, none is
+#'   selected: `target_lineage` is then `NA` and `mean_abs_bias_pp` `NaN`.
 #' @param target_prevalence Numeric. For detection calculation. Default 0.01.
 #'
-#' @return A single-row tibble with columns: n_obs, n_strata, gini,
-#'   rate_ratio, effective_n, deff, detection_prob, mean_bias.
+#' @return A single-row tibble with columns `n_obs`, `n_strata`,
+#'   `n_lineages`, `gini`, `rate_min`, `rate_max`, `rate_ratio`,
+#'   `effective_n`, `deff`, `detection_at_1pct` (the detection probability
+#'   at `target_prevalence`), `mean_abs_bias_pp` (despite its name, not an
+#'   estimate of bias: the mean absolute difference between the weighted
+#'   (Hajek) and the naive estimates of the target lineage over the periods
+#'   that have both, in percentage points) and `target_lineage`. A missing
+#'   lineage is not counted in `n_lineages`; `n_obs`, `effective_n`, `deff`
+#'   and `detection_at_1pct` count every sequence of the design.
 #'
 #' @seealso [surv_report()], [surv_design()]
 #'
@@ -185,9 +199,7 @@ surv_quality <- function(design, target_lineage = NULL,
   dat <- design$data
 
   if (is.null(target_lineage)) {
-    lin_tab <- sort(table(dat[[design$col_lineage]]), decreasing = TRUE)
-    non_other <- names(lin_tab)[!grepl("^other$", names(lin_tab), ignore.case = TRUE)]
-    target_lineage <- if (length(non_other) > 0) non_other[1] else names(lin_tab)[1]
+    target_lineage <- .default_target_lineage(design)
   }
 
   rate_range <- range(info$seq_rate)
@@ -197,16 +209,13 @@ surv_quality <- function(design, target_lineage = NULL,
   eff_n <- .kish_eff_n(w_dat$weight)
 
   det <- surv_detection_probability(design, target_prevalence)
-
-  weighted <- surv_lineage_prevalence(design, target_lineage, method = "hajek")
-  naive <- surv_naive_prevalence(design, target_lineage)
-  bias <- mean(abs(weighted$estimates$prevalence - naive$estimates$prevalence),
-               na.rm = TRUE)
+  bias <- .mean_abs_bias(design, target_lineage)
+  lineages <- dat[[design$col_lineage]]
 
   tibble::tibble(
     n_obs = design$n_obs,
     n_strata = design$n_strata,
-    n_lineages = length(unique(dat[[design$col_lineage]])),
+    n_lineages = length(unique(lineages[!is.na(lineages)])),
     gini = round(gini, 3),
     rate_min = round(rate_range[1], 4),
     rate_max = round(rate_range[2], 4),
@@ -215,6 +224,7 @@ surv_quality <- function(design, target_lineage = NULL,
     deff = round(design$n_obs / eff_n, 3),
     detection_at_1pct = round(det$overall, 3),
     mean_abs_bias_pp = round(bias * 100, 2),
-    target_lineage = target_lineage
+    # NA when no sequence has a lineage, so that none was selected
+    target_lineage = target_lineage %||% NA_character_
   )
 }

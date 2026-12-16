@@ -19,9 +19,10 @@ surv_table(x, digits = 3, percent = TRUE, ...)
 A tibble formatted for display.
 }
 \description{
-Produces a publication-ready summary table from any survinger result.
-Automatically called when objects are printed inside RMarkdown chunks
-if \code{knitr} is loaded.
+Produces a summary table from a survinger result. It is not called
+automatically: printing a result in an R Markdown chunk uses its
+\code{print()} method. To show the table in a document, pass the result of
+\code{surv_table()} to a table function such as \code{knitr::kable()}.
 }
 \examples{
 sim <- surv_simulate(n_regions = 3, n_weeks = 10, seed = 1)

@@ -26,7 +26,12 @@ surv_estimate(
 
 \item{lineage}{Character. Target lineage to estimate.}
 
-\item{correct_delay}{Logical. Apply delay correction? Default \code{FALSE}.}
+\item{correct_delay}{Logical. Apply delay correction? Default \code{FALSE}.
+With \code{TRUE}, the delay distribution is fitted by
+\code{\link[=surv_estimate_delay]{surv_estimate_delay()}} from every record with a collection and a
+report date, whatever its lineage, also a missing one, and the
+prevalence is that of \code{\link[=surv_adjusted_prevalence]{surv_adjusted_prevalence()}}, which leaves out
+the records whose lineage is missing.}
 
 \item{method}{Character. Prevalence method. Default \code{"hajek"}.}
 

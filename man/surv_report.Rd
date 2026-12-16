@@ -2,7 +2,7 @@
 % Please edit documentation in R/11-report.R
 \name{surv_report}
 \alias{surv_report}
-\title{Generate a comprehensive surveillance system report}
+\title{Print a summary report of a surveillance design}
 \usage{
 surv_report(design, target_lineage = NULL, target_prevalence = 0.01)
 }
@@ -10,7 +10,11 @@ surv_report(design, target_lineage = NULL, target_prevalence = 0.01)
 \item{design}{A \code{surv_design} object.}
 
 \item{target_lineage}{Character or \code{NULL}. Lineage to focus on.
-If \code{NULL}, uses the most common non-"Other" lineage.}
+If \code{NULL}, uses the most common non-"Other" lineage of the design
+data; the levels of a factor lineage column that no sequence has are
+not candidates. If no sequence has a lineage, no lineage is selected:
+the report then names none and gives the difference between the
+weighted and the naive prevalence as not available.}
 
 \item{target_prevalence}{Numeric. Assumed prevalence for detection
 calculations. Default 0.01.}
@@ -18,11 +22,33 @@ calculations. Default 0.01.}
 \value{
 Invisibly returns a named list of computed metrics including
 n_obs, n_strata, rate_range, gini, effective_n, detection_prob,
-and mean_bias.
+and mean_bias. Despite its name, \code{mean_bias} is not an estimate of
+bias: it is the mean absolute difference between the weighted (Hajek)
+and the naive prevalence of the target lineage over the periods that
+have both, as a proportion.
 }
 \description{
-Produces a summary of the current surveillance design's
-strengths, weaknesses, and recommendations.
+Prints the size and period of the design, the inequality of the
+sequencing rates between strata, the effective sample size, the mean
+absolute difference between the weighted and the naive prevalence of a
+target lineage, and the weekly probability of detecting a lineage at a
+given prevalence, with the number of sequences needed for 95\%
+detection.
+}
+\details{
+Sequences whose lineage is missing are counted in the numbers of the
+whole design: the total number of sequences, the effective sample size
+and the detection probability, which \code{\link[=surv_detection_probability]{surv_detection_probability()}}
+computes from every sequence. The mean difference between the weighted
+and the naive prevalence leaves them out, as \code{\link[=surv_lineage_prevalence]{surv_lineage_prevalence()}}
+does, with one warning. To leave them out everywhere, remove them with
+\code{\link[=surv_filter]{surv_filter()}} first.
+
+The inequality of the sequencing rates is labeled high when their Gini
+coefficient is above 0.4, moderate when it is above 0.2, and low
+otherwise. How far the weighted and the naive prevalence differ also
+depends on how much the lineage mix differs between strata; the report
+gives that difference as well.
 }
 \examples{
 sim <- surv_simulate(n_regions = 3, n_weeks = 10, seed = 1)

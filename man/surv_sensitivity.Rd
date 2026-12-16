@@ -26,12 +26,14 @@ includes delay-adjusted estimates.}
 }
 \value{
 A tibble with one row per method-time combination, columns:
-method, time, prevalence, se, ci_lower, ci_upper.
+method, time, prevalence, se, ci_lower, ci_upper. If the population
+sizes cannot be used for post-stratification (see
+\code{\link[=surv_lineage_prevalence]{surv_lineage_prevalence()}}), the post-stratified rows are left out
+with a warning.
 }
 \description{
 Runs all three prevalence estimators and delay/no-delay variants
-on the same design, producing a comparison table. Essential for
-robustness checks in publications.
+on the same design, producing a comparison table.
 }
 \examples{
 sim <- surv_simulate(n_regions = 3, n_weeks = 10, seed = 1)

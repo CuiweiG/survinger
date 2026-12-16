@@ -1,6 +1,6 @@
 Package: survinger
 Title: Design-Adjusted Inference for Pathogen Lineage Surveillance
-Version: 0.1.1
+Version: 0.1.2
 Authors@R:
     person("Cuiwei", "Gao", email = "48gaocuiwei@gmail.com",
            role = c("aut", "cre", "cph"),
@@ -11,8 +11,9 @@ Description: Provides tools for optimizing sequencing resource allocation
     for limited sequencing capacity across multiple regions and sample
     sources. Includes Horvitz-Thompson and post-stratified estimators that
     account for unequal sequencing rates, delay-adjusted nowcasting for
-    right-censored reporting data, and combined design-weighted
-    delay-corrected inference with uncertainty propagation.
+    right-truncated reporting data, and combined design-weighted
+    delay-corrected inference whose standard errors include sampling and
+    reporting variability but treat the fitted delay distribution as known.
 License: MIT + file LICENSE
 URL: https://github.com/CuiweiG/survinger,
     https://cuiweig.github.io/survinger/
@@ -31,17 +32,11 @@ Imports:
     stats,
     tibble
 Suggests:
-    MASS,
-    Matrix,
-    nloptr (>= 2.0.0),
     survey,
-    tidyr,
-    vctrs,
     covr,
     knitr,
     rmarkdown,
-    scales,
-    testthat (>= 3.0.0),
+    testthat (>= 3.1.5),
     withr
 Config/testthat/edition: 3
 Encoding: UTF-8

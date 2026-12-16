@@ -34,3 +34,8 @@ A ggplot2 object.
 Visualize surveillance design, allocation, prevalence estimates,
 delay distributions, nowcasts, and adjusted estimates.
 }
+\details{
+For a \code{surv_delay_fit}, the plot shows the fitted probability of each
+delay from 0 to the \code{max_delay} of the fit, in one panel per stratum if
+the fit is stratified.
+}

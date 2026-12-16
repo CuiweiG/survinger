@@ -108,7 +108,8 @@ surv_plot_sequencing_rates <- function(design) {
 surv_plot_allocation <- function(allocation) {
   .assert_surv_class(allocation, "surv_allocation")
   alloc <- allocation$allocation
-  meta_cols <- setdiff(names(alloc), c("n_allocated", "proportion"))
+  meta_cols <- setdiff(names(alloc), c("n_allocated", "proportion",
+                                       "per_sequence_cost", "allocated_cost"))
   alloc$label <- do.call(paste, c(as.list(alloc[meta_cols]), list(sep = ":")))
   alloc <- alloc[order(alloc$n_allocated), , drop = FALSE]
   alloc$label <- factor(alloc$label, levels = alloc$label)

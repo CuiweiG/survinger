@@ -4,8 +4,7 @@
 # No manual data, no fake numbers, no post-hoc editing
 # ============================================================
 
-.libPaths(Sys.getenv("R_LIBS_USER"))
-setwd("C:/Users/openclaw/survinger")
+# Run from the package root.
 devtools::load_all()
 
 cols <- .surv_colors()
@@ -249,7 +248,7 @@ br <- purrr::map_dfr(gini_levels, function(g) {
     sim <- surv_simulate(n_regions=5, n_weeks=12, sequencing_rates=rates,
                          seed=i*1000+round(g*100))
     dat <- sim$sequences
-    regions <- sort(unique(dat$region))
+    regions <- sort(sim$population$region)
     prev_by_r <- seq(0.3, 0.05, length.out=5)
     names(prev_by_r) <- regions
     for (r in regions) {
@@ -265,14 +264,15 @@ br <- purrr::map_dfr(gini_levels, function(g) {
     if (is.null(d)) return(NULL)
     w_dat <- .map_weights_to_obs(d)
     w_dat$.t <- as.integer(w_dat$lineage == "BA.2.86")
-    tibble::tibble(gini=g, sim=i,
+    tibble::tibble(gini=g, sim=i, gini_rates=.gini_coefficient(rates),
       abs_bias_w = abs(sum(w_dat$weight * w_dat$.t)/sum(w_dat$weight) - true_prev),
       abs_bias_n = abs(mean(w_dat$.t) - true_prev))
   })
 })
 
 bs <- br |> dplyr::group_by(.data$gini) |>
-  dplyr::summarise(m_w=mean(.data$abs_bias_w), m_n=mean(.data$abs_bias_n),
+  dplyr::summarise(gini_rates=mean(.data$gini_rates),
+                   m_w=mean(.data$abs_bias_w), m_n=mean(.data$abs_bias_n),
                    se_w=stats::sd(.data$abs_bias_w)/sqrt(dplyr::n()),
                    se_n=stats::sd(.data$abs_bias_n)/sqrt(dplyr::n()), .groups="drop")
 
@@ -280,19 +280,20 @@ bl <- tidyr::pivot_longer(bs, cols=c("m_w","m_n"), names_to="method", values_to=
 bl$se <- ifelse(bl$method=="m_w", bs$se_w, bs$se_n)
 bl$Method <- ifelse(bl$method=="m_w", "Hajek (design-weighted)", "Naive (unweighted)")
 
-p6 <- ggplot2::ggplot(bl, ggplot2::aes(x=.data$gini, y=.data$bias,
+p6 <- ggplot2::ggplot(bl, ggplot2::aes(x=.data$gini_rates, y=.data$bias,
   color=.data$Method, fill=.data$Method)) +
   ggplot2::geom_ribbon(ggplot2::aes(ymin=pmax(0,.data$bias-1.96*.data$se),
                                     ymax=.data$bias+1.96*.data$se), alpha=0.15, color=NA) +
   ggplot2::geom_line(linewidth=1.1) + ggplot2::geom_point(size=3.5) +
   ggplot2::scale_color_manual(values=c(cols[["primary"]],cols[["secondary"]])) +
   ggplot2::scale_fill_manual(values=c(cols[["primary"]],cols[["secondary"]])) +
-  ggplot2::scale_x_continuous(breaks=gini_levels) +
+  ggplot2::scale_x_continuous(breaks=round(bs$gini_rates, 2)) +
   ggplot2::scale_y_continuous(labels=function(x) paste0(round(x*100,1)," pp")) +
-  ggplot2::labs(title="Design weighting reduces bias under heterogeneous prevalence",
-                subtitle=paste0("5 regions, prevalence 5%-30%, ", n_sim, " reps/level"),
-                x="Gini coefficient", y="Mean absolute bias (pp)", color=NULL, fill=NULL,
-                caption="Shaded: 95% CI | Prevalence correlated with sequencing rate") +
+  ggplot2::labs(title="Simulated data: error of the pooled prevalence estimate",
+                subtitle=paste0("5 regions, prevalence 5%-30%, ", n_sim, " replicates per level"),
+                x="Gini coefficient of the five sequencing rates (mean over replicates)",
+                y="Mean absolute error (pp)", color=NULL, fill=NULL,
+                caption="Shaded: mean +/- 1.96 SE | Prevalence highest where the sequencing rate is highest") +
   theme_survinger() +
   ggplot2::theme(legend.position=c(0.70,0.88),
                  legend.background=ggplot2::element_rect(fill="#FFFFFFDD",color=NA))
@@ -332,9 +333,6 @@ p7 <- ggplot2::ggplot(ddc, ggplot2::aes(x=.data$prevalence, y=.data$detection)) 
 grDevices::png(file.path(fig_dir,"fig7_detection.png"), width=2800, height=1800, res=300)
 print(p7); grDevices::dev.off(); cat("fig7 OK\n")
 
-# Copy all to vignettes/figures
-for (f in list.files(fig_dir, "\\.png$", full.names=TRUE))
-  file.copy(f, file.path("vignettes/figures", basename(f)), overwrite=TRUE)
 
 cat("\n=== ALL 7 FIGURES REGENERATED FROM SCRATCH ===\n")
 figs <- list.files(fig_dir, "\\.png$")

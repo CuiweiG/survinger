@@ -20,7 +20,8 @@ surv_power_curve(
 \item{prevalence_range}{Numeric vector of prevalences to evaluate.
 Default \code{seq(0.001, 0.05, by = 0.001)}.}
 
-\item{delay_fit}{Optional \code{surv_delay_fit}.}
+\item{delay_fit}{Optional \code{surv_delay_fit}. A fit with strata is an
+error, because one reporting probability is applied to every stratum.}
 
 \item{thresholds}{Numeric vector of detection thresholds to mark.
 Default \code{c(0.5, 0.8, 0.95)}.}
@@ -39,9 +40,14 @@ A list with:
 A ggplot2 object.
 }
 \description{
-Generates a detection probability curve that can be directly
-plotted or included in publications. Answers: "At what prevalence
-does our surveillance achieve X\% detection?"
+Computes the detection probability over a range of prevalences, to
+show at what prevalence the surveillance reaches a given probability
+of detection.
+}
+\details{
+The detection probabilities are those of \code{\link[=surv_detection_probability]{surv_detection_probability()}},
+which counts every sequence of the design, also one whose lineage is
+missing.
 }
 \examples{
 sim <- surv_simulate(n_regions = 3, n_weeks = 10, seed = 1)

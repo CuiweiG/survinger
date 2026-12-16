@@ -12,6 +12,11 @@
 #'
 #' @return A ggplot2 object.
 #'
+#' @details
+#' For a `surv_delay_fit`, the plot shows the fitted probability of each
+#' delay from 0 to the `max_delay` of the fit, in one panel per stratum if
+#' the fit is stratified.
+#'
 #' @name plot.surv
 NULL
 
@@ -51,30 +56,40 @@ plot.surv_prevalence <- function(x, ...) {
 #' @rdname plot.surv
 #' @export
 plot.surv_delay_fit <- function(x, ...) {
-  params <- x$parameters[1, ]
-  d_seq <- 0:60
-  pmf_vals <- switch(x$distribution,
-    "negbin"    = stats::dnbinom(d_seq, mu = params$mu, size = params$size),
-    "poisson"   = stats::dpois(d_seq, lambda = params$lambda),
-    "lognormal" = stats::plnorm(d_seq + 1, params$meanlog, params$sdlog) -
-                  stats::plnorm(d_seq, params$meanlog, params$sdlog),
-    "nonparametric" = {
-      pmf <- if (is.list(params$pmf)) params$pmf[[1]] else params$pmf
-      pmf_out <- rep(0, 61)
-      pmf_out[seq_len(min(length(pmf), 61))] <- pmf[seq_len(min(length(pmf), 61))]
-      pmf_out
-    }
-  )
-  if (length(pmf_vals) < 61) {
-    pmf_vals <- c(pmf_vals, rep(0, 61 - length(pmf_vals)))
+  # delays 0 to the max_delay of the fit, 60 by default
+  max_delay <- x$diagnostics$max_delay %||% 60L
+  d_seq <- 0:max_delay
+  pmf_of <- function(params) {
+    switch(x$distribution,
+      "negbin"    = stats::dnbinom(d_seq, mu = params$mu, size = params$size),
+      "poisson"   = stats::dpois(d_seq, lambda = params$lambda),
+      "lognormal" = stats::plnorm(d_seq + 1, params$meanlog, params$sdlog) -
+                    stats::plnorm(d_seq, params$meanlog, params$sdlog),
+      "nonparametric" = {
+        pmf <- if (is.list(params$pmf)) params$pmf[[1]] else params$pmf
+        pmf_out <- rep(0, length(d_seq))
+        n_kept <- min(length(pmf), length(d_seq))
+        pmf_out[seq_len(n_kept)] <- pmf[seq_len(n_kept)]
+        pmf_out
+      }
+    )
   }
-
-  df <- tibble::tibble(delay = d_seq, probability = pmf_vals[seq_len(61)])
-  ggplot2::ggplot(df, ggplot2::aes(x = .data$delay, y = .data$probability)) +
+  # one panel per stratum of the fit
+  df <- purrr::map_dfr(seq_len(nrow(x$parameters)), function(i) {
+    params <- x$parameters[i, ]
+    tibble::tibble(stratum = params$stratum, delay = d_seq,
+                   probability = pmf_of(params))
+  })
+  p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$delay,
+                                        y = .data$probability)) +
     ggplot2::geom_col(fill = "#D4652F", alpha = 0.7) +
     ggplot2::labs(title = paste0("Reporting Delay (", x$distribution, ")"),
                   x = "Delay (days)", y = "Probability") +
     ggplot2::theme_minimal(base_size = 12)
+  if (nrow(x$parameters) > 1L) {
+    p <- p + ggplot2::facet_wrap(ggplot2::vars(.data$stratum))
+  }
+  p
 }
 
 #' @rdname plot.surv

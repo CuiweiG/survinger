@@ -10,7 +10,10 @@ surv_update_rates(design, new_rates)
 \item{design}{A \code{surv_design} object.}
 
 \item{new_rates}{Data frame with strata columns + \code{seq_rate},
-or named numeric vector.}
+or named numeric vector. It needs one rate for each stratum of the
+design; a stratum without a rate, or with more than one, is an error
+that names the strata. Every rate must be greater than 0 and at most
+1, as in \code{\link[=surv_design]{surv_design()}}.}
 }
 \value{
 Updated \code{surv_design}.

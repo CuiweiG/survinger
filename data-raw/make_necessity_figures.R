@@ -1,5 +1,4 @@
-.libPaths(Sys.getenv("R_LIBS_USER"))
-setwd("C:/Users/openclaw/survinger")
+# Run from the package root.
 devtools::load_all(quiet = TRUE)
 
 cols <- .surv_colors()
@@ -17,9 +16,8 @@ weighted <- surv_lineage_prevalence(design, target_lin, method = "hajek")
 naive <- surv_naive_prevalence(design, target_lin)
 
 # ============================================================
-# NEW FIG A: "What happens if you DON'T use survinger"
-# Side-by-side faceted: Naive (wrong) vs Corrected (right)
-# with annotations showing the CONSEQUENCE of each error
+# FIG A: the naive and the design-weighted estimates side by side,
+# with a hypothetical decision threshold
 # ============================================================
 cat("Generating necessity figures...\n")
 
@@ -54,15 +52,15 @@ cat("Missed events (corrected only):", n_missed, "\n")
 panel <- dplyr::bind_rows(
   merged |> dplyr::transmute(
     ts = .data$ts, prevalence = .data$prevalence_naive,
-    panel = "Without survinger (naive)"
+    panel = "Naive count"
   ),
   merged |> dplyr::transmute(
     ts = .data$ts, prevalence = .data$prevalence_corrected,
-    panel = "With survinger (design-weighted)"
+    panel = "Design-weighted estimate"
   )
 )
 panel$panel <- factor(panel$panel,
-  levels = c("Without survinger (naive)", "With survinger (design-weighted)"))
+  levels = c("Naive count", "Design-weighted estimate"))
 
 show_labels <- sort(unique(panel$ts))
 show_labels <- show_labels[seq(1, length(show_labels), by = 4)]
@@ -79,14 +77,16 @@ pA <- ggplot2::ggplot(panel, ggplot2::aes(x = .data$ts, y = .data$prevalence, gr
   ggplot2::scale_x_discrete(breaks = show_labels) +
   ggplot2::facet_wrap(~ panel, ncol = 2) +
   ggplot2::annotate("text", x = show_labels[length(show_labels)], y = threshold + 0.01,
-                    label = "Action threshold (20%)", hjust = 1, size = 2.8,
+                    label = "Hypothetical threshold (20%)", hjust = 1, size = 2.8,
                     color = "#CC0000", fontface = "italic") +
   ggplot2::labs(
-    title = paste0("Policy impact: XBB.1.5 prevalence estimates drive different decisions"),
-    subtitle = paste0("COG-UK 2023 H1 | ", n_disagree,
-                      " weeks where naive and corrected estimates disagree on action threshold"),
+    title = paste0(target_lin, " prevalence: naive and design-weighted estimates"),
+    subtitle = paste0("COG-UK 2023 H1 | ", n_disagree, " of ", nrow(merged),
+                      " weeks with only one of the two estimates at or above the threshold"),
     x = "Epiweek", y = paste0(target_lin, " prevalence"),
-    caption = "Red dashed: hypothetical 20% action threshold | Data: COG-UK (n = 65,166)"
+    caption = paste0("COG-UK sequences (n = ",
+                     formatC(nrow(coguk$sequences), big.mark = ","),
+                     ") | Sequencing rates approximate | Red dashed: hypothetical 20% threshold")
   ) +
   theme_survinger(base_size = 11) +
   ggplot2::theme(
@@ -214,10 +214,6 @@ grDevices::png(file.path(fig_dir, "figC_ci_comparison.png"), width = 3000, heigh
 print(pC); grDevices::dev.off()
 cat("OK figC\n")
 
-# Copy to vignettes
-for (f in c("figA_necessity.png", "figB_bias_source.png", "figC_ci_comparison.png")) {
-  file.copy(file.path(fig_dir, f), file.path("vignettes/figures", f), overwrite = TRUE)
-}
 
 cat("\n=== 3 NEW NECESSITY FIGURES DONE ===\n")
 figs <- list.files(fig_dir, "\\.png$")

@@ -13,6 +13,8 @@
 Tibble with all data columns plus stratum_id, seq_rate, weight.
 }
 \description{
-Map stratum-level weights to individual observations
+A data column named \code{stratum_id}, \code{seq_rate} or \code{weight} is replaced by
+the value of the design: joined as it is, a data column \code{seq_rate} would
+be renamed and leave the sequencing rate without a column.
 }
 \keyword{internal}

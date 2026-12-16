@@ -25,6 +25,7 @@ reference:
       - surv_update_rates
       - surv_set_weights
       - surv_filter
+      - as_svydesign
 
   - title: Prevalence estimation
     desc: Weighted and unweighted lineage prevalence estimators.
@@ -33,6 +34,7 @@ reference:
       - surv_naive_prevalence
       - surv_prevalence_by
       - surv_estimate
+      - surv_design_ci
 
   - title: Delay correction & nowcasting
     desc: Right-truncation-corrected delay fitting and delay-adjusted nowcasts.
@@ -101,3 +103,4 @@ articles:
       - allocation-optimization
       - delay-correction
       - real-world-ecdc
+      - survey-agreement

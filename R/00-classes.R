@@ -15,10 +15,20 @@ print.surv_design <- function(x, ...) {
   strata_label <- paste(x$strata_vars, collapse = " x ")
   cli::cli_text("Observations: {.strong {n_obs_fmt}}")
   cli::cli_text("Strata: {.strong {x$n_strata}} ({strata_label})")
-  dr <- range(x$data[[x$col_date_collected]], na.rm = TRUE)
-  cli::cli_text("Date range: {dr[1]} to {dr[2]}")
-  n_lin <- length(unique(x$data[[x$col_lineage]]))
+  dates <- x$data[[x$col_date_collected]]
+  if (all(is.na(dates))) {
+    cli::cli_text("Date range: no sequence has a collection date")
+  } else {
+    dr <- range(dates, na.rm = TRUE)
+    cli::cli_text("Date range: {dr[1]} to {dr[2]}")
+  }
+  lineages <- x$data[[x$col_lineage]]
+  n_lin <- length(unique(lineages[!is.na(lineages)]))
   cli::cli_text("Lineages: {.strong {n_lin}}")
+  if (anyNA(lineages)) {
+    n_untyped <- formatC(sum(is.na(lineages)), big.mark = ",")
+    cli::cli_text("Sequences without a lineage: {.strong {n_untyped}}")
+  }
   if (!is.null(x$col_source_type)) {
     src_label <- paste(sort(unique(x$data[[x$col_source_type]])), collapse = ", ")
     cli::cli_text("Sources: {src_label}")
@@ -34,11 +44,18 @@ print.surv_design <- function(x, ...) {
 #' @rdname surv_design
 #' @export
 summary.surv_design <- function(object, ...) {
+  dates <- object$data[[object$col_date_collected]]
+  # without any collection date, a range of two missing dates
+  date_range <- if (all(is.na(dates))) {
+    dates[c(NA_integer_, NA_integer_)]
+  } else {
+    range(dates, na.rm = TRUE)
+  }
   out <- list(
     n_obs = object$n_obs,
     n_strata = object$n_strata,
     strata_vars = object$strata_vars,
-    date_range = range(object$data[[object$col_date_collected]], na.rm = TRUE),
+    date_range = date_range,
     lineage_counts = sort(table(object$data[[object$col_lineage]]),
                           decreasing = TRUE),
     weight_summary = summary(object$weights$weight)
@@ -55,7 +72,11 @@ print.summary.surv_design <- function(x, ...) {
   sv_label <- paste(x$strata_vars, collapse = " x ")
   cli::cli_text("Sequences: {.strong {n_fmt}}")
   cli::cli_text("Strata: {x$n_strata} ({sv_label})")
-  cli::cli_text("Period: {x$date_range[1]} to {x$date_range[2]}")
+  if (all(is.na(x$date_range))) {
+    cli::cli_text("Period: no sequence has a collection date")
+  } else {
+    cli::cli_text("Period: {x$date_range[1]} to {x$date_range[2]}")
+  }
   cli::cli_h3("Top lineages")
   top <- utils::head(x$lineage_counts, 5)
   for (i in seq_along(top)) cli::cli_text("  {names(top)[i]}: {top[i]}")
@@ -85,7 +106,7 @@ new_surv_allocation <- function(allocation, objective, total_capacity,
 #' @rdname surv_optimize_allocation
 #' @export
 print.surv_allocation <- function(x, ...) {
-  cli::cli_rule("Optimal Sequencing Allocation")
+  cli::cli_rule("Sequencing Allocation")
   cli::cli_text("Objective: {.strong {x$objective}}")
   cli::cli_text("Total capacity: {.strong {x$total_capacity}} sequences")
   cli::cli_text("Strata: {nrow(x$allocation)}")
@@ -147,7 +168,24 @@ print.surv_delay_fit <- function(x, ...) {
   sl <- if (is.null(x$strata)) "none (pooled)" else paste(x$strata, collapse = " x ")
   cli::cli_text("Strata: {sl}")
   cli::cli_text("Observations: {x$data_summary$n}")
-  cli::cli_text("Mean delay: {round(x$data_summary$mean_delay, 1)} days")
+  # the delays as observed, not the mean of the fitted distribution
+  cli::cli_text(paste(
+    "Mean observed delay: {round(x$data_summary$mean_delay, 1)} days",
+    "(not corrected for truncation)"
+  ))
+  n_set_aside <- x$diagnostics$n_set_aside
+  if (!is.null(n_set_aside) && n_set_aside > 0) {
+    ref_label <- format(x$diagnostics$ref_date)
+    cli::cli_text(
+      "As of {ref_label}: {n_set_aside} unreported record{?s} set aside"
+    )
+  }
+  if (identical(x$distribution, "nonparametric") &&
+        "max_observable" %in% names(x$parameters)) {
+    m <- range(x$parameters$max_observable)
+    m_label <- if (m[1] == m[2]) m[1] else paste(m[1], "to", m[2])
+    cli::cli_text("Conditional on a delay of at most {m_label} days")
+  }
   cli::cli_text("")
   print(x$parameters)
   invisible(x)

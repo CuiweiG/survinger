@@ -17,7 +17,8 @@ surv_detection_probability(
 
 \item{true_prevalence}{Numeric in (0,1).}
 
-\item{delay_fit}{Optional \code{surv_delay_fit}.}
+\item{delay_fit}{Optional \code{surv_delay_fit}. A fit with strata is an
+error, because one reporting probability is applied to every stratum.}
 
 \item{n_periods}{Integer. Accumulation periods. Default 1.}
 
@@ -28,6 +29,15 @@ A list with \code{overall}, \code{cumulative}, \code{by_stratum}, \code{paramete
 }
 \description{
 Variant detection probability under current design
+}
+\details{
+The sequences per week of a stratum are its sequences divided by the
+number of epiweeks with sequences in the design. A sequence without a
+collection date is counted among the sequences and adds no week.
+
+Every sequence of the design is counted, also one whose lineage is
+missing, which \code{\link[=surv_lineage_prevalence]{surv_lineage_prevalence()}} leaves out. To count only
+sequences with a lineage, remove the others with \code{\link[=surv_filter]{surv_filter()}} first.
 }
 \examples{
 sim <- surv_simulate(n_regions = 3, n_weeks = 10, seed = 1)

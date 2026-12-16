@@ -39,10 +39,19 @@ surv_design(
 
 \item{sequencing_rate}{Either a one-sided formula
 (\code{~ n_sequenced / n_positive}), a named numeric vector, or a
-data frame with strata columns and \code{seq_rate}.}
+data frame with strata columns and \code{seq_rate}. A data frame needs one
+row for every stratum of \code{population}, and a vector one element. Every
+rate must be greater than 0 and at most 1; a rate above 1 by no more
+than \code{1e-8}, as floating-point arithmetic can give, is taken as 1. Any
+other rate, including a missing or infinite one, is an error that names
+the strata. A stratum without sequences can be left out of
+\code{population}, or given the rate it is planned to have.}
 
 \item{population}{Data frame with one row per stratum, containing
-stratification variables and population-level denominators.}
+stratification variables and population-level denominators. Every
+stratum that has sequences in \code{data} needs a row; otherwise an error
+names the strata that are missing. Strata without sequences are
+allowed. A stratum with more than one row is an error that names it.}
 
 \item{date_collected}{Column name for collection date.
 Default \code{"collection_date"}.}
@@ -50,7 +59,10 @@ Default \code{"collection_date"}.}
 \item{date_reported}{Column name for report date.
 Default \code{"report_date"}. Set \code{NULL} if unavailable.}
 
-\item{lineage}{Column name for lineage. Default \code{"lineage"}.}
+\item{lineage}{Column name for lineage. Default \code{"lineage"}. A missing
+lineage is \code{NA}. In a factor column, a level \code{NA}, as \code{\link[=addNA]{addNA()}} adds,
+marks a missing lineage as well: the level is dropped from the stored
+data, so that its sequences are \code{NA} there.}
 
 \item{source_type}{Column name for sample source. Default \code{NULL}.}
 

@@ -1,5 +1,4 @@
-.libPaths(Sys.getenv("R_LIBS_USER"))
-setwd("C:/Users/openclaw/survinger")
+# Run from the package root.
 devtools::load_all()
 
 ecdc <- readRDS("data-raw/ecdc_surveillance.rds")
@@ -48,7 +47,9 @@ p1 <- ggplot2::ggplot(info, ggplot2::aes(x = .data$label, y = .data$seq_rate)) +
   ggplot2::coord_flip() +
   ggplot2::labs(
     title = paste0("Sequencing rates vary ", ratio, "-fold across countries"),
-    subtitle = "ECDC COVID-19 variant surveillance, 2023 (n = 99,093 sequences)",
+    subtitle = paste0("ECDC COVID-19 variant surveillance, 2023 (n = ",
+                      formatC(nrow(ecdc$sequences), big.mark = ","),
+                      " sequences)"),
     x = NULL, y = "Sequencing rate (% of confirmed cases sequenced)",
     caption = "Data: ECDC Open Data Portal | Dashed line: mean rate across countries"
   ) +
@@ -98,7 +99,8 @@ p2 <- ggplot2::ggplot(combined, ggplot2::aes(
                     color = "#333333") +
   ggplot2::labs(
     title = paste0(target_lin, ": design weighting reveals systematic bias"),
-    subtitle = "Hajek estimator corrects for 40-fold inequality in sequencing rates (n = 99,093)",
+    subtitle = paste0("Hajek estimator corrects for 40-fold inequality in sequencing rates (n = ",
+                      formatC(nrow(ecdc$sequences), big.mark = ","), ")"),
     x = "Epiweek (2023)", y = "Estimated prevalence (%)",
     color = NULL, fill = NULL,
     caption = "Shaded regions: 95% Wald confidence intervals | Data: ECDC Open Data Portal"
@@ -146,14 +148,14 @@ p3 <- ggplot2::ggplot(per_rw, ggplot2::aes(
     limits = c(-0.5, 0.5),
     oob = scales::squish,
     labels = function(x) paste0(ifelse(x > 0, "+", ""), round(x * 100), " pp"),
-    name = "Bias\n(naive \u2212 weighted)"
+    name = "Country\nminus\nweighted"
   ) +
   ggplot2::scale_x_discrete(breaks = show_wk_labels) +
   ggplot2::labs(
-    title = paste0("Per-country estimation bias for ", target_lin),
-    subtitle = "Countries ordered by sequencing rate (highest top) | Positive = naive overestimates",
+    title = paste0("Per-country proportion of ", target_lin, " minus the design-weighted estimate"),
+    subtitle = "Countries ordered by sequencing rate (lowest top) | Positive = country above the weighted estimate",
     x = "Epiweek (2023)", y = NULL,
-    caption = "Blue: local naive < global weighted | Red: local naive > global weighted | Data: ECDC"
+    caption = "Records reconstructed from ECDC's weekly GISAID counts | Sequencing rates approximate"
   ) +
   theme_survinger(base_size = 12) +
   ggplot2::theme(
@@ -348,10 +350,6 @@ grDevices::png(file.path(fig_dir, "fig6_benchmark.png"),
 print(p6); grDevices::dev.off()
 cat("OK fig6 benchmark\n")
 
-# Copy to vignettes/figures too
-for (f in list.files(fig_dir, pattern = "\\.png$", full.names = TRUE)) {
-  file.copy(f, file.path("vignettes/figures", basename(f)), overwrite = TRUE)
-}
 
 figs <- list.files(fig_dir, pattern = "\\.png$")
 cat(sprintf("\n=== %d academic figures generated ===\n", length(figs)))

@@ -29,12 +29,20 @@ surv_prevalence_by(
 }
 \value{
 A tibble with columns: group, time, lineage, prevalence, se,
-ci_lower, ci_upper, n_obs, effective_n.
+ci_lower, ci_upper, n_obs, effective_n. A group with fewer than five
+sequences, or in which no sequence has both a time value and a
+lineage, has one row with a missing \code{time}, \code{n_obs} 0 and missing
+estimates.
 }
 \description{
 Applies \code{\link[=surv_lineage_prevalence]{surv_lineage_prevalence()}} within subgroups defined by
 a grouping variable. Analogous to \code{\link[survey:svyby]{survey::svyby()}} for stratified
 survey analysis.
+}
+\details{
+A \code{lineage} that is not in the design data gives one warning, as in
+\code{\link[=surv_lineage_prevalence]{surv_lineage_prevalence()}}. A group whose sequences do not include the
+lineage gives no warning; its estimates are 0.
 }
 \examples{
 sim <- surv_simulate(n_regions = 4, n_weeks = 10, seed = 1)

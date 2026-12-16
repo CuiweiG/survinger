@@ -2,25 +2,36 @@
 % Please edit documentation in R/01-design.R
 \name{surv_set_weights}
 \alias{surv_set_weights}
-\title{Override design weights with custom values}
+\title{Store custom stratum weights in a design (deprecated)}
 \usage{
 surv_set_weights(design, weights)
 }
 \arguments{
 \item{design}{A \code{surv_design} object.}
 
-\item{weights}{Numeric vector of length equal to number of strata.}
+\item{weights}{Numeric vector of length equal to number of strata.
+Weights must be finite, not missing and not negative, and at least one
+must be positive; any other input is an error.}
 }
 \value{
 Updated \code{surv_design}.
 }
 \description{
-Override design weights with custom values
+\code{surv_set_weights()} is deprecated and will be removed in survinger
+0.2.0; every call gives a deprecation warning. The estimators compute the
+weights from the sequencing rates, so weights set here are stored, and
+shown by \code{print()} and \code{summary()}, but do not enter any estimate. To
+change the weights that the estimators use, change the sequencing rates
+with \code{\link[=surv_update_rates]{surv_update_rates()}}.
 }
 \examples{
 sim <- surv_simulate(n_regions = 3, n_weeks = 4, seed = 1)
 d <- surv_design(sim$sequences, ~ region,
                  sim$population[c("region", "seq_rate")], sim$population)
+# deprecated: gives a warning, and the weights enter no estimate
 d2 <- surv_set_weights(d, rep(1.0, d$n_strata))
 
+}
+\seealso{
+\code{\link[=surv_update_rates]{surv_update_rates()}}
 }

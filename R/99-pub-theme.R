@@ -1,11 +1,11 @@
 # ============================================================
-# Publication-quality ggplot2 theme for survinger
+# ggplot2 theme for survinger
 # ============================================================
 
-#' Publication-quality ggplot2 theme
+#' A minimal ggplot2 theme with a panel border
 #'
-#' A clean, high-contrast theme suitable for journal publication.
-#' Follows Nature/Lancet figure guidelines.
+#' Based on [ggplot2::theme_minimal()], with light major grid lines, no
+#' minor grid lines, a dark panel border and the legend at the bottom.
 #'
 #' @param base_size Base font size. Default 11.
 #' @param base_family Font family. Default `""`.

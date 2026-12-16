@@ -5,8 +5,7 @@
 # License: ECDC open data policy (reuse permitted with attribution)
 # ============================================================
 
-.libPaths(Sys.getenv("R_LIBS_USER"))
-setwd("C:/Users/openclaw/survinger")
+# Run from the package root.
 devtools::load_all()
 
 ecdc <- readRDS("data-raw/ecdc_raw.rds")
@@ -22,6 +21,12 @@ cat("After 2023 filter:", nrow(sub), "\n")
 sub <- sub[!is.na(sub$number_detections_variant) & sub$number_detections_variant > 0, ]
 cat("After NA filter:", nrow(sub), "\n")
 
+# ECDC's file has rows from GISAID and from TESSy, which largely report the
+# same sequences. Only the GISAID rows are kept, so that each sequence is
+# counted once.
+sub <- sub[sub$source == "GISAID", ]
+cat("After source filter (GISAID only):", nrow(sub), "\n")
+
 # Top variants
 vt <- sort(table(sub$variant), decreasing = TRUE)
 cat("\nTop variants:\n")
@@ -30,14 +35,14 @@ print(head(vt, 10))
 top_variants <- names(head(vt, 5))
 sub$variant_clean <- ifelse(sub$variant %in% top_variants, sub$variant, "Other")
 
-# Reconstruct individual records from aggregates
+# Reconstruct individual records from aggregates: one record for each
+# detection, without a cap on the count of a row
 set.seed(42)
 records <- vector("list", nrow(sub))
 for (i in seq_len(nrow(sub))) {
   row <- sub[i, ]
   n <- as.integer(row$number_detections_variant)
   if (is.na(n) || n <= 0) next
-  n <- min(n, 200L)
 
   wk <- row$year_week
   # Parse ISO week: "2023-W05" -> date

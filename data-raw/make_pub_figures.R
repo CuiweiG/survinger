@@ -1,5 +1,4 @@
-.libPaths(Sys.getenv("R_LIBS_USER"))
-setwd("C:/Users/openclaw/survinger")
+# Run from the package root.
 devtools::load_all()
 
 ecdc <- readRDS("data-raw/ecdc_surveillance.rds")
@@ -20,7 +19,9 @@ delay <- surv_estimate_delay(design)
 nc <- surv_nowcast_lineage(design, delay, target_lin)
 adj <- surv_adjusted_prevalence(design, delay, target_lin)
 
-fig_dir <- "vignettes/figures"
+# No vignette, README or pkgdown page uses these figures, so they are
+# written to a temporary directory, not into the package.
+fig_dir <- file.path(tempdir(), "survinger-figures")
 dir.create(fig_dir, showWarnings = FALSE, recursive = TRUE)
 
 # FIG 1: Inequality lollipop
@@ -256,7 +257,7 @@ print(p8); grDevices::dev.off()
 cat("OK fig8\n")
 
 figs <- list.files(fig_dir, pattern = "\\.png$")
-cat(sprintf("\n=== %d publication-quality figures generated ===\n", length(figs)))
+cat(sprintf("\n=== %d figures written to %s ===\n", length(figs), fig_dir))
 for (f in figs) {
   sz <- round(file.info(file.path(fig_dir, f))$size / 1024)
   cat(sprintf("  %s (%d KB)\n", f, sz))

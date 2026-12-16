@@ -29,29 +29,128 @@ surv_optimize_allocation(
 \item{design}{A \code{surv_design} object.}
 
 \item{objective}{Character. One of \code{"min_mse"}, \code{"max_detection"},
-or \code{"min_imbalance"}.}
+or \code{"min_imbalance"}. See Details.}
 
-\item{total_capacity}{Integer. Total sequences available.}
+\item{total_capacity}{Integer. Total sequences available. Every
+allocation uses exactly this number.}
 
-\item{budget}{Numeric or \code{NULL}. Optional budget constraint.}
+\item{budget}{Numeric or \code{NULL}. Largest total cost of the allocation,
+\code{sum(c_h * n_h)}, where \code{c_h} is the cost of one sequence in stratum
+\code{h}, taken from \code{cost_col}, or 1 without \code{cost_col}. Default \code{NULL}:
+no budget.}
 
 \item{min_per_stratum}{Integer. Minimum per stratum. Default 2.}
 
-\item{target_lineage}{Character. Required for \code{"max_detection"}.}
+\item{target_lineage}{Character or \code{NULL}. Lineage whose share in each
+stratum gives the stratum variances for \code{"min_mse"}. \code{NULL} (default)
+takes the most frequent lineage of the design data other than
+\code{"Other"}. A lineage that is not in the design data is an error. Not
+used by the other objectives.}
 
-\item{target_prevalence}{Numeric. Assumed prevalence for detection.
-Default 0.01.}
+\item{target_prevalence}{Numeric between 0 and 1. For
+\code{"max_detection"}: prevalence of the variant among the sequences of
+the stratum in which it is present. Default 0.01.}
 
-\item{cost_col}{Character or \code{NULL}. Column name for per-sequence cost.}
+\item{cost_col}{Character or \code{NULL}. Column of the population data with
+the cost of one sequence in each stratum. The costs must be finite and
+positive. They change the allocation only through \code{budget}.}
 }
 \value{
 Invisibly returns the input object.
 
-A \code{surv_allocation} object.
+A \code{surv_allocation} object. Its \code{allocation} tibble has the
+stratification variables, \code{n_allocated} and \code{proportion}, and, when
+\code{cost_col} or \code{budget} is given, \code{per_sequence_cost} and
+\code{allocated_cost}. \code{diagnostics$method} is \code{"exact_marginal"} without a
+budget, \code{"exact_marginal_budget_nonbinding"} when the allocation found
+without a budget is within it, and \code{"exact_pareto_dynamic_program"}
+when the search within the budget was used; \code{diagnostics$objective_value}
+is the value of \code{V}, of the imbalance or of \code{D}. \code{constraints} holds
+\code{budget}, \code{min_per_stratum}, \code{cost_col} and \code{realized_cost}, the total
+cost \code{sum(c_h * n_h)}.
 }
 \description{
-Given fixed total sequencing capacity, finds the optimal allocation
-across strata that minimizes a specified objective function.
+Divides a fixed total sequencing capacity among the strata of a design
+according to one of three objectives, optionally within a cost budget.
+}
+\details{
+In the following, \code{n_h} is the number of sequences allocated to stratum
+\code{h}, \code{N} is \code{total_capacity}, and \code{pi_h} is the share of stratum \code{h},
+taken from the \code{n_positive} column of the population data or, if there
+is none, from \code{pop_total}; without either column the shares are equal.
+These shares are the stratum weights of the share of a lineage among
+positive cases, which is the quantity that the default \code{"hajek"}
+estimator of \code{\link[=surv_lineage_prevalence]{surv_lineage_prevalence()}} estimates. The
+\code{"poststratified"} estimator of \code{\link[=surv_lineage_prevalence]{surv_lineage_prevalence()}} takes its
+shares in the other order, from \code{pop_total} first and from \code{n_positive}
+only if there is no \code{pop_total}. When the population data have both
+columns and they are not proportional, the allocation and the
+post-stratified estimate therefore use different shares. For every
+objective the \code{n_h} are integers of at least \code{min_per_stratum} that sum
+to \code{N}.
+
+\code{"min_mse"} minimizes
+
+\code{V(n) = sum(pi_h^2 * p_h * (1 - p_h) / n_h)},
+
+the variance of the stratified estimate of the share of
+\code{target_lineage} when stratum \code{h} has \code{n_h} sequences. \code{p_h} is
+\code{(y_h + 0.5) / (m_h + 1)}, where \code{m_h} is the number of sequences of
+stratum \code{h} in the design data whose lineage is not missing and \code{y_h}
+the number of them of \code{target_lineage}; sequences with a missing lineage
+are left out. A stratum without such a sequence gets the same smoothed
+share computed over all sequences with a lineage. A stratum with a
+positive share and no sequences makes \code{V} infinite. \code{"min_imbalance"}
+minimizes \code{sum((n_h / N - pi_h)^2)}.
+
+Both are found by marginal allocation: every stratum first gets
+\code{min_per_stratum} sequences, and the remaining sequences are assigned
+one at a time to the stratum in which one more sequence lowers the
+criterion most, the first such stratum in a tie. Decreases that are
+equal except for rounding error count as tied. The decrease from one
+more sequence in a stratum does not grow as its \code{n_h} grows, so the
+result has the smallest value of the criterion of all integer
+allocations with this total and this minimum.
+
+\code{"max_detection"} maximizes the probability of sequencing at least one
+copy of a variant under this model: the variant is present in one
+stratum only; that stratum is \code{h} with probability \code{pi_h}; and each
+sequence from that stratum is of the variant with probability
+\code{p = target_prevalence}, independently of the others. The probability of
+at least one copy among the allocated sequences is then
+
+\code{D(n) = sum(pi_h * (1 - (1 - p)^n_h))}.
+
+Every stratum first gets \code{min_per_stratum} sequences. The remaining
+sequences are assigned one at a time to the stratum with the largest
+gain in \code{D}, which is \code{pi_h * p * (1 - p)^n_h}; ties go to the stratum
+with fewer sequences and then to the one that comes first in the design.
+The gains are compared on the log scale, and two of them count as tied
+when their logarithms differ by less than \code{1e-12} times the larger of 1
+and the absolute value of the largest logarithm, so that gains that are
+equal except for rounding error are tied. Because the gain of a stratum
+does not increase as its \code{n_h} grows, the result has the largest \code{D} of
+all integer allocations with this total and this minimum. The lineages
+observed in the data are not used. The model is one of a variant
+confined to a single stratum: for a variant with the same prevalence \code{p}
+in every stratum the probability is \code{1 - (1 - p)^sum(n_h)}, which does
+not depend on the allocation.
+
+Costs change the allocation only through \code{budget}. With a budget, the
+result is the allocation with the best value of the criterion among
+those that cost at most \code{budget}. If the allocation found without a
+budget costs no more than \code{budget}, it is returned. Otherwise a dynamic
+programming search over the strata finds the best allocation within the
+budget: for each number of sequences given to the strata so far, it
+keeps the partial allocations that no partial allocation of the same or
+lower cost beats on the criterion. Its run time grows with
+\code{total_capacity} and, for the same number of sequences above the
+per-stratum minimum, with the number of strata; it also depends on the costs
+and on how tightly the budget binds: as a rough guide, a search takes
+seconds for about a hundred sequences and can take minutes for several
+hundred. The tie rules above do not apply to this search. It is an error
+if every allocation of \code{N} sequences with at least \code{min_per_stratum} in
+each stratum costs more than \code{budget}.
 }
 \examples{
 sim <- surv_simulate(n_regions = 4, n_weeks = 10, seed = 1)
