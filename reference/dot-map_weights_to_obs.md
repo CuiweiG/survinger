@@ -1,6 +1,8 @@
 # Map stratum-level weights to individual observations
 
-Map stratum-level weights to individual observations
+A data column named `stratum_id`, `seq_rate` or `weight` is replaced by
+the value of the design: joined as it is, a data column `seq_rate` would
+be renamed and leave the sequencing rate without a column.
 
 ## Usage
 

@@ -1,8 +1,7 @@
 # Compute surveillance quality metrics
 
-Returns a single-row tibble of design quality indicators suitable for
-inclusion in manuscripts. Analogous to `broom::glance()` but for the
-surveillance design itself.
+Returns a single-row tibble of design quality indicators, in the manner
+of `broom::glance()` but for the surveillance design itself.
 
 ## Usage
 
@@ -18,7 +17,10 @@ surv_quality(design, target_lineage = NULL, target_prevalence = 0.01)
 
 - target_lineage:
 
-  Character or `NULL`. Default `NULL` auto-selects.
+  Character or `NULL`. Default `NULL` selects the lineage as
+  [`surv_report()`](https://cuiweig.github.io/survinger/reference/surv_report.md)
+  does. If no sequence has a lineage, none is selected: `target_lineage`
+  is then `NA` and `mean_abs_bias_pp` `NaN`.
 
 - target_prevalence:
 
@@ -26,8 +28,15 @@ surv_quality(design, target_lineage = NULL, target_prevalence = 0.01)
 
 ## Value
 
-A single-row tibble with columns: n_obs, n_strata, gini, rate_ratio,
-effective_n, deff, detection_prob, mean_bias.
+A single-row tibble with columns `n_obs`, `n_strata`, `n_lineages`,
+`gini`, `rate_min`, `rate_max`, `rate_ratio`, `effective_n`, `deff`,
+`detection_at_1pct` (the detection probability at `target_prevalence`),
+`mean_abs_bias_pp` (despite its name, not an estimate of bias: the mean
+absolute difference between the weighted (Hajek) and the naive estimates
+of the target lineage over the periods that have both, in percentage
+points) and `target_lineage`. A missing lineage is not counted in
+`n_lineages`; `n_obs`, `effective_n`, `deff` and `detection_at_1pct`
+count every sequence of the design.
 
 ## See also
 

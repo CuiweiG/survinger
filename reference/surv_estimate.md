@@ -44,7 +44,13 @@ surv_estimate(
 
 - correct_delay:
 
-  Logical. Apply delay correction? Default `FALSE`.
+  Logical. Apply delay correction? Default `FALSE`. With `TRUE`, the
+  delay distribution is fitted by
+  [`surv_estimate_delay()`](https://cuiweig.github.io/survinger/reference/surv_estimate_delay.md)
+  from every record with a collection and a report date, whatever its
+  lineage, also a missing one, and the prevalence is that of
+  [`surv_adjusted_prevalence()`](https://cuiweig.github.io/survinger/reference/surv_adjusted_prevalence.md),
+  which leaves out the records whose lineage is missing.
 
 - method:
 

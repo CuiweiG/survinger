@@ -1,6 +1,10 @@
 # Compute naive (unweighted) lineage prevalence
 
 Simple proportion without design correction. Useful as baseline.
+Sequences whose time value or lineage is missing are left out as in
+[`surv_lineage_prevalence()`](https://cuiweig.github.io/survinger/reference/surv_lineage_prevalence.md),
+with the same warnings; when none has a time value, or none has a
+lineage, `estimates` has no rows.
 
 ## Usage
 

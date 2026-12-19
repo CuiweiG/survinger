@@ -5,7 +5,12 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Delay-Adjusted Nowcasting • survinger</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
+<link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="icon" sizes="any" href="../favicon.ico">
+<link rel="manifest" href="../site.webmanifest">
+<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -15,11 +20,11 @@
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-primary" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">survinger</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +40,8 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/allocation-optimization.html">Optimizing Sequencing Resource Allocation</a></li>
     <li><a class="dropdown-item" href="../articles/delay-correction.html">Delay-Adjusted Nowcasting</a></li>
-    <li><a class="dropdown-item" href="../articles/real-world-ecdc.html">Real-World Case Study: European COVID-19 Genomic Surveillance</a></li>
+    <li><a class="dropdown-item" href="../articles/real-world-ecdc.html">Case Study: European COVID-19 Variant Counts from ECDC</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-agreement.html">Agreement with the survey package</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -45,6 +51,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/CuiweiG/survinger/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -57,8 +71,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-
-      <h1>Delay-Adjusted Nowcasting</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Delay-Adjusted Nowcasting</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/CuiweiG/survinger/blob/main/vignettes/delay-correction.Rmd" class="external-link"><code>vignettes/delay-correction.Rmd</code></a></small>
@@ -101,12 +114,12 @@ collection (right-truncation correction).</p>
 <span><span class="co">#&gt; Distribution: <span style="color: #0000BB;">"negbin"</span></span></span>
 <span><span class="co">#&gt; Strata: none (pooled)</span></span>
 <span><span class="co">#&gt; Observations: 1349</span></span>
-<span><span class="co">#&gt; Mean delay: 9.9 days</span></span>
+<span><span class="co">#&gt; Mean observed delay: 9.9 days (not corrected for truncation)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 5</span></span></span>
 <span><span class="co">#&gt;   stratum distribution    mu  size converged</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>    </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> all     negbin        9.95  3.52 TRUE</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> all     negbin        9.95  3.51 TRUE</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">delay_fit</span><span class="op">)</span></span></code></pre></div>
 <p><img src="delay-correction_files/figure-html/delay-fit-1.png" class="r-plt" alt="" width="672"></p>
 </div>
@@ -120,7 +133,7 @@ collected <em>d</em> days ago have been reported by now?</p>
 <span><span class="va">probs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_reporting_probability.html">surv_reporting_probability</a></span><span class="op">(</span><span class="va">delay_fit</span>, delta <span class="op">=</span> <span class="va">days</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>days_ago <span class="op">=</span> <span class="va">days</span>, prob_reported <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">probs</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   days_ago prob_reported</span></span>
-<span><span class="co">#&gt; 1        7         0.403</span></span>
+<span><span class="co">#&gt; 1        7         0.404</span></span>
 <span><span class="co">#&gt; 2       14         0.797</span></span>
 <span><span class="co">#&gt; 3       21         0.949</span></span>
 <span><span class="co">#&gt; 4       28         0.989</span></span></code></pre></div>
@@ -136,19 +149,23 @@ probability, giving a better estimate of the true number:</p>
 <code class="sourceCode R"><span><span class="va">nowcast</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_nowcast_lineage.html">surv_nowcast_lineage</a></span><span class="op">(</span><span class="va">design</span>, <span class="va">delay_fit</span>, <span class="st">"BA.2.86"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">nowcast</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="delay-correction_files/figure-html/nowcast-1.png" class="r-plt" alt="Observed (grey bars) vs nowcasted (orange line) counts for BA.2.86" width="672"><p class="caption">
-Observed (grey bars) vs nowcasted (orange line) counts for BA.2.86
+<img src="delay-correction_files/figure-html/nowcast-1.png" class="r-plt" alt="Observed (gray bars) vs nowcasted (orange line) counts for BA.2.86" width="672"><p class="caption">
+Observed (gray bars) vs nowcasted (orange line) counts for BA.2.86
 </p>
 </div>
-<p>The grey bars show what has been observed; the orange line shows the
-delay-corrected estimate. The gap is largest in the most recent
-weeks.</p>
+<p>The gray bars show what has been observed; the orange line shows the
+delay-corrected estimate. In these example data the last report date is
+four weeks after the last collection date, so even the most recent week
+is more than 99% reported and the two hardly differ: the nowcast adds
+0.23 sequences to the 33 observed in the last week, and less than 0.05
+in every earlier week.</p>
 </div>
 <div class="section level2">
 <h2 id="combined-design-delay-correction">Combined design + delay correction<a class="anchor" aria-label="anchor" href="#combined-design-delay-correction"></a>
 </h2>
-<p>The main inference function applies both corrections
-simultaneously:</p>
+<p><code><a href="../reference/surv_adjusted_prevalence.html">surv_adjusted_prevalence()</a></code> applies the design weights
+and divides the counts of each week and stratum by their reporting
+probability:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">adjusted</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_adjusted_prevalence.html">surv_adjusted_prevalence</a></span><span class="op">(</span><span class="va">design</span>, <span class="va">delay_fit</span>, <span class="st">"BA.2.86"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">adjusted</span><span class="op">)</span></span>
@@ -171,8 +188,53 @@ simultaneously:</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># ℹ 16 more rows</span></span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># ℹ 1 more variable: mean_report_prob &lt;dbl&gt;</span></span></span></code></pre></div>
 <p>The <code>mean_report_prob</code> column shows how complete each
-week’s data is. Low values indicate that the delay correction is doing
-heavy lifting.</p>
+week’s data is. A low value does not by itself mean that the prevalence
+estimate has moved. Prevalence is a proportion, and a reporting
+probability that is the same for every stratum of a week divides the
+numerator and the denominator alike and cancels. With one delay
+distribution for all strata, as fitted above, the strata of a week
+differ in reporting probability only through their median collection
+dates, so the estimate stays close to the design-weighted estimate of
+<code><a href="../reference/surv_lineage_prevalence.html">surv_lineage_prevalence()</a></code>. Its standard error has its own
+design term, <code>p * (1 - p) * sum(w^2 * n) / sum(w * n)^2</code>,
+with sums over the cells of the week, their weights <code>w</code> and
+their numbers of records <code>n</code> (see
+<code><a href="../reference/surv_adjusted_prevalence.html">?surv_adjusted_prevalence</a></code>). It can therefore differ from
+the standard error of <code><a href="../reference/surv_lineage_prevalence.html">surv_lineage_prevalence()</a></code> even in
+complete weeks, in either direction. A delay term adds to it in
+incomplete weeks.</p>
+<p>Delays that differ between strata do not cancel. A stratum that
+reports more slowly is under-represented in recent weeks, and the
+unadjusted proportion leans toward the strata that report faster. To
+allow for this, fit the delay by stratum. The adjusted prevalence and
+the nowcast then use, for each record, the delay distribution of its
+stratum:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">delay_by_region</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_estimate_delay.html">surv_estimate_delay</a></span><span class="op">(</span><span class="va">design</span>, strata <span class="op">=</span> <span class="op">~</span> <span class="va">region</span><span class="op">)</span></span>
+<span><span class="va">adjusted_region</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_adjusted_prevalence.html">surv_adjusted_prevalence</a></span><span class="op">(</span><span class="va">design</span>, <span class="va">delay_by_region</span>,</span>
+<span>                                            <span class="st">"BA.2.86"</span><span class="op">)</span></span>
+<span><span class="va">design_only</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_lineage_prevalence.html">surv_lineage_prevalence</a></span><span class="op">(</span><span class="va">design</span>, <span class="st">"BA.2.86"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  week <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">tail</a></span><span class="op">(</span><span class="va">adjusted</span><span class="op">$</span><span class="va">estimates</span><span class="op">$</span><span class="va">time</span>, <span class="fl">4</span><span class="op">)</span>,</span>
+<span>  design_only <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">tail</a></span><span class="op">(</span><span class="va">design_only</span><span class="op">$</span><span class="va">estimates</span><span class="op">$</span><span class="va">prevalence</span>, <span class="fl">4</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>,</span>
+<span>  pooled_delay <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">tail</a></span><span class="op">(</span><span class="va">adjusted</span><span class="op">$</span><span class="va">estimates</span><span class="op">$</span><span class="va">prevalence</span>, <span class="fl">4</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>,</span>
+<span>  delay_by_region <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">tail</a></span><span class="op">(</span><span class="va">adjusted_region</span><span class="op">$</span><span class="va">estimates</span><span class="op">$</span><span class="va">prevalence</span>, <span class="fl">4</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;       week design_only pooled_delay delay_by_region</span></span>
+<span><span class="co">#&gt; 1 2024-W23      0.6771       0.6771          0.6771</span></span>
+<span><span class="co">#&gt; 2 2024-W24      0.4690       0.4690          0.4690</span></span>
+<span><span class="co">#&gt; 3 2024-W25      0.3428       0.3427          0.3426</span></span>
+<span><span class="co">#&gt; 4 2024-W26      0.6313       0.6313          0.6314</span></span></code></pre></div>
+<p>In these example data the regions have similar delays, and the last
+report date is four weeks after the last collection date, so nearly all
+sequences of every week are in the data. The three estimates therefore
+differ by less than 0.001. For a stratified fit,
+<code><a href="../reference/surv_reporting_probability.html">surv_reporting_probability()</a></code> needs its <code>stratum</code>
+argument:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/surv_reporting_probability.html">surv_reporting_probability</a></span><span class="op">(</span><span class="va">delay_by_region</span>, delta <span class="op">=</span> <span class="fl">7</span>, stratum <span class="op">=</span> <span class="st">"Region_C"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 0.3159976</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="choosing-a-delay-distribution">Choosing a delay distribution<a class="anchor" aria-label="anchor" href="#choosing-a-delay-distribution"></a>
@@ -188,9 +250,14 @@ regular (rare).</li>
 <strong><code>lognormal</code></strong>: Use when delays have a
 heavy right tail.</li>
 <li>
-<strong><code>nonparametric</code></strong>: No distributional
-assumption. Use when you have enough data and suspect the parametric
-forms do not fit.</li>
+<strong><code>nonparametric</code></strong>: The product-limit
+estimator for right-truncated data, which assumes no distributional
+form. It estimates the distribution of the delay given that the delay is
+no longer than the longest one the data can show, at most
+<code>max_delay</code> days, so its reporting probabilities are too high
+if longer delays occur. Its values for long delays rest on the earliest
+records only. Use it to check a parametric fit when the records were
+collected over a period several times longer than the delays.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

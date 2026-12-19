@@ -17,6 +17,10 @@ surv_update_rates(design, new_rates)
 - new_rates:
 
   Data frame with strata columns + `seq_rate`, or named numeric vector.
+  It needs one rate for each stratum of the design; a stratum without a
+  rate, or with more than one, is an error that names the strata. Every
+  rate must be greater than 0 and at most 1, as in
+  [`surv_design()`](https://cuiweig.github.io/survinger/reference/surv_design.md).
 
 ## Value
 

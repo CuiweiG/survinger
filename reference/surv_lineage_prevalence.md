@@ -64,7 +64,66 @@ Invisibly returns the input object.
 
 A data.frame.
 
-A `surv_prevalence` object.
+A `surv_prevalence` object. Its `estimates` tibble has one row per
+period, with columns `time`, `lineage`, `n_obs`, `n_target`,
+`prevalence`, `se`, `ci_lower`, `ci_upper`, `effective_n` and `flag`.
+`flag` is `"ok"`, `"insufficient_obs"` when the period has fewer than
+`min_obs` sequences (the estimates are then `NA`), or, for
+`"poststratified"`, `"missing_strata"` when a stratum with sequences in
+other periods has none in this one.
+
+## Details
+
+Each sequence is weighted by the inverse of the sequencing rate of its
+stratum, `w`. `"horvitz_thompson"` and `"hajek"` return the same point
+estimate, `sum(w * y) / sum(w)`, where `y` is 1 for a sequence of the
+target lineage and 0 otherwise.
+
+`"poststratified"` combines the proportions of the target lineage in the
+strata with the shares of the strata in the population, `pi_h`, taken
+from the `pop_total` column of the population data or, if there is none,
+from `n_positive`; without either column the shares are equal. The
+shares are taken over the strata that have sequences in the period. If a
+stratum with sequences in other periods has none in this one, the
+estimate covers the observed strata only, the row is flagged
+`"missing_strata"` and a warning is given. Strata with no sequences in
+the design at all, such as those removed by
+[`surv_filter()`](https://cuiweig.github.io/survinger/reference/surv_filter.md),
+are left out of the shares without a flag. The population column must
+not have missing, infinite or negative values, must not sum to zero and
+must not be zero for a stratum with sequences. The allocation functions
+[`surv_optimize_allocation()`](https://cuiweig.github.io/survinger/reference/surv_optimize_allocation.md)
+and
+[`surv_compare_allocations()`](https://cuiweig.github.io/survinger/reference/surv_compare_allocations.md)
+take their shares in the other order, from `n_positive` first and from
+`pop_total` only if there is no `n_positive`. When the population data
+have both columns and they are not proportional, the post-stratified
+estimate and the allocation therefore use different shares: the
+post-stratified estimate weights the strata by `pop_total`, the
+allocation by `n_positive`.
+
+For `se`, `"horvitz_thompson"` applies the finite population correction,
+`1 - sequencing rate`, in each stratum; `"hajek"` and `"poststratified"`
+do not. Under all three methods, a stratum with a single sequence in a
+period contributes no variance.
+
+`ci_lower` and `ci_upper` are Wilson score intervals computed from the
+prevalence and the Kish effective sample size, `effective_n`:
+`sum(w)^2 / sum(w^2)` for `"horvitz_thompson"` and `"hajek"`, and
+`1 / sum(pi_h^2 / n_h)` for `"poststratified"`, where `n_h` is the
+number of sequences from stratum `h` in the period. The intervals do not
+use `se`, and they can be too narrow when the lineage is concentrated in
+strata with low sequencing rates.
+
+A sequence whose time value is missing, for example one without a
+collection date, cannot be assigned to a period. It is left out of every
+period, and a warning gives the number of such sequences. When no
+sequence has a time value, `estimates` has no rows.
+
+A sequence whose lineage is missing cannot be counted for or against a
+lineage: it is left out as well, so that `n_obs` does not count it, and
+a second warning gives the number of such sequences among those with a
+time value. When no sequence has a lineage, `estimates` has no rows.
 
 ## Examples
 

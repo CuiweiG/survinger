@@ -5,7 +5,12 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Optimizing Sequencing Resource Allocation • survinger</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
+<link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="icon" sizes="any" href="../favicon.ico">
+<link rel="manifest" href="../site.webmanifest">
+<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -15,11 +20,11 @@
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-primary" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">survinger</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +40,8 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/allocation-optimization.html">Optimizing Sequencing Resource Allocation</a></li>
     <li><a class="dropdown-item" href="../articles/delay-correction.html">Delay-Adjusted Nowcasting</a></li>
-    <li><a class="dropdown-item" href="../articles/real-world-ecdc.html">Real-World Case Study: European COVID-19 Genomic Surveillance</a></li>
+    <li><a class="dropdown-item" href="../articles/real-world-ecdc.html">Case Study: European COVID-19 Variant Counts from ECDC</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-agreement.html">Agreement with the survey package</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -45,6 +51,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/CuiweiG/survinger/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -57,8 +71,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-
-      <h1>Optimizing Sequencing Resource Allocation</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Optimizing Sequencing Resource Allocation</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/CuiweiG/survinger/blob/main/vignettes/allocation-optimization.Rmd" class="external-link"><code>vignettes/allocation-optimization.Rmd</code></a></small>
@@ -75,25 +88,47 @@ generate each week is fixed by lab capacity and budget. The question is
 not <em>how many</em> to sequence (phylosamp answers that), but <em>how
 to distribute</em> a fixed number across regions, institutions, and
 sample sources.</p>
-<p>Poor allocation wastes resources. If you sequence proportionally to
-submissions (which is what most systems do by default), you
-over-represent regions that send more samples — which are often the same
-regions that already have the highest sequencing rates.</p>
+<p>If sequences are allocated in proportion to the samples submitted,
+the regions that submit more samples get more sequences, and these are
+often the regions that already have the highest sequencing rates.</p>
 </div>
 <div class="section level2">
 <h2 id="the-three-objectives">The three objectives<a class="anchor" aria-label="anchor" href="#the-three-objectives"></a>
 </h2>
-<p>survinger supports three optimization objectives:</p>
+<p>survinger supports three optimization objectives. For each, the
+result is the allocation of whole sequences that is best for its
+criterion among all allocations of <code>total_capacity</code> sequences
+with at least <code>min_per_stratum</code> sequences in every region (2
+by default). The population share <code>pi_h</code> of region
+<code>h</code> is taken from the <code>n_positive</code> column of the
+population data, else from <code>pop_total</code>; without either column
+the shares are equal.</p>
 <ul>
-<li><p><strong><code>min_mse</code></strong>: Minimize the mean squared
-error of lineage prevalence estimates. This is a Neyman-type allocation
-that gives more sequences to high-variance strata.</p></li>
+<li><p><strong><code>min_mse</code></strong>: Minimize the variance of
+the estimated share of one lineage among positive cases, the quantity
+that <code><a href="../reference/surv_lineage_prevalence.html">surv_lineage_prevalence()</a></code> estimates by default. The
+lineage is <code>target_lineage</code>, by default the most common
+lineage in the data other than <code>"Other"</code>, and its proportion
+in each region is estimated from the design data. Regions with a large
+population share, and regions in which the proportion of the lineage is
+close to one half, get more sequences. This is Neyman allocation in
+whole sequences.</p></li>
 <li><p><strong><code>max_detection</code></strong>: Maximize the
-probability of detecting a rare variant. This spreads sequences to
-maximize geographic coverage.</p></li>
+probability of sequencing at least one copy of a variant that is present
+in one region only. The region is taken to be region <code>h</code> with
+probability equal to its population share <code>pi_h</code>, and the
+variant to make up a fraction <code>target_prevalence</code> of the
+sequences from that region. With <code>n_h</code> sequences from region
+<code>h</code>, the probability is
+<code>sum(pi_h * (1 - (1 - target_prevalence)^n_h))</code>. Each further
+sequence goes to the region where it adds most to this probability, so
+regions with a large share get more sequences, with diminishing
+returns.</p></li>
 <li><p><strong><code>min_imbalance</code></strong>: Minimize the
-deviation from population-proportional representation. This ensures each
-region is fairly represented.</p></li>
+deviation from population-proportional representation,
+<code>sum((n_h / total_capacity - pi_h)^2)</code>. When no region is
+held at the minimum, each region is within one sequence of its
+proportional share <code>pi_h * total_capacity</code>.</p></li>
 </ul>
 </div>
 <div class="section level2">
@@ -116,7 +151,7 @@ region is fairly represented.</p></li>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">alloc_mse</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_optimize_allocation.html">surv_optimize_allocation</a></span><span class="op">(</span><span class="va">design</span>, <span class="st">"min_mse"</span>, total_capacity <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">alloc_mse</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ── Optimal Sequencing Allocation ───────────────────────────────────────────────</span></span>
+<span><span class="co">#&gt; ── Sequencing Allocation ───────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; Objective: <span style="font-weight: bold;">min_mse</span></span></span>
 <span><span class="co">#&gt; Total capacity: <span style="font-weight: bold;">500</span> sequences</span></span>
 <span><span class="co">#&gt; Strata: 5</span></span>
@@ -133,31 +168,69 @@ region is fairly represented.</p></li>
 <p><img src="allocation-optimization_files/figure-html/min-mse-1.png" class="r-plt" alt="" width="672"></p>
 </div>
 <div class="section level3">
-<h3 id="compare-all-strategies">Compare all strategies<a class="anchor" aria-label="anchor" href="#compare-all-strategies"></a>
+<h3 id="optimize-for-detection">Optimize for detection<a class="anchor" aria-label="anchor" href="#optimize-for-detection"></a>
 </h3>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">alloc_det</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_optimize_allocation.html">surv_optimize_allocation</a></span><span class="op">(</span><span class="va">design</span>, <span class="st">"max_detection"</span>,</span>
+<span>                                      total_capacity <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">alloc_det</span><span class="op">)</span></span>
+<span><span class="co">#&gt; ── Sequencing Allocation ───────────────────────────────────────────────────────</span></span>
+<span><span class="co">#&gt; Objective: <span style="font-weight: bold;">max_detection</span></span></span>
+<span><span class="co">#&gt; Total capacity: <span style="font-weight: bold;">500</span> sequences</span></span>
+<span><span class="co">#&gt; Strata: 5</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 5 × 3</span></span></span>
+<span><span class="co">#&gt;   region   n_allocated proportion</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> Region_A         141      0.282</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> Region_B          25      0.05 </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> Region_C          37      0.074</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> Region_D         166      0.332</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> Region_E         131      0.262</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="compare-all-strategies">Compare all strategies<a class="anchor" aria-label="anchor" href="#compare-all-strategies"></a>
+</h3>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">comparison</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_compare_allocations.html">surv_compare_allocations</a></span><span class="op">(</span><span class="va">design</span>, total_capacity <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">comparison</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 5 × 4</span></span></span>
 <span><span class="co">#&gt;   strategy      total_mse detection_prob  imbalance</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> equal          0.000<span style="text-decoration: underline;">569</span>          0.993 0.048<span style="text-decoration: underline;">6</span>    </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> proportional   0.000<span style="text-decoration: underline;">460</span>          0.993 0.000<span style="text-decoration: underline;">004</span>82</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> min_mse        0.000<span style="text-decoration: underline;">459</span>          0.993 0.000<span style="text-decoration: underline;">029</span>2 </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> max_detection  0.000<span style="text-decoration: underline;">560</span>          0.993 0.045<span style="text-decoration: underline;">6</span>    </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> min_imbalance  0.000<span style="text-decoration: underline;">460</span>          0.993 0.000<span style="text-decoration: underline;">004</span>82</span></span></code></pre></div>
-<p>The table shows the trade-off: minimizing MSE may increase imbalance,
-while proportional allocation sacrifices detection power.</p>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> equal          0.000<span style="text-decoration: underline;">571</span>          0.634 0.048<span style="text-decoration: underline;">6</span>    </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> proportional   0.000<span style="text-decoration: underline;">461</span>          0.683 0.000<span style="text-decoration: underline;">001</span>82</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> min_mse        0.000<span style="text-decoration: underline;">461</span>          0.683 0.000<span style="text-decoration: underline;">029</span>2 </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> max_detection  0.000<span style="text-decoration: underline;">475</span>          0.685 0.002<span style="text-decoration: underline;">57</span>   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> min_imbalance  0.000<span style="text-decoration: underline;">461</span>          0.683 0.000<span style="text-decoration: underline;">001</span>82</span></span></code></pre></div>
+<p><code>total_mse</code> and <code>imbalance</code> are better when
+smaller, <code>detection_prob</code> when larger;
+<code><a href="../reference/surv_compare_allocations.html">?surv_compare_allocations</a></code> gives their formulas.
+<code>total_mse</code> is the variance that <code>min_mse</code>
+minimizes, for the lineage that <code>min_mse</code> uses, here
+<code>BA.5</code>, the most common lineage in the data other than
+<code>"Other"</code>. <code>detection_prob</code> is the probability
+that <code>max_detection</code> maximizes.</p>
+<p>In this example equal allocation is the worst strategy in all three
+columns. Proportional allocation, <code>min_mse</code> and
+<code>min_imbalance</code> give allocations that differ by at most two
+sequences in any region, and almost the same <code>total_mse</code> and
+<code>detection_prob</code>. <code>max_detection</code> has the largest
+detection probability, 0.685 against 0.683 for proportional allocation.
+Compared with proportional allocation it has fewer sequences in the two
+regions with the smallest population shares, <code>Region_B</code> and
+<code>Region_C</code>, and more in <code>Region_A</code> and
+<code>Region_E</code>; its <code>total_mse</code> and
+<code>imbalance</code> are larger.</p>
 </div>
 <div class="section level3">
 <h3 id="with-minimum-coverage-constraints">With minimum coverage constraints<a class="anchor" aria-label="anchor" href="#with-minimum-coverage-constraints"></a>
 </h3>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">alloc_floor</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_optimize_allocation.html">surv_optimize_allocation</a></span><span class="op">(</span></span>
-<span>  <span class="va">design</span>, <span class="st">"min_mse"</span>, total_capacity <span class="op">=</span> <span class="fl">500</span>, min_per_stratum <span class="op">=</span> <span class="fl">20</span></span>
+<span>  <span class="va">design</span>, <span class="st">"min_mse"</span>, total_capacity <span class="op">=</span> <span class="fl">500</span>, min_per_stratum <span class="op">=</span> <span class="fl">50</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">alloc_floor</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ── Optimal Sequencing Allocation ───────────────────────────────────────────────</span></span>
+<span><span class="co">#&gt; ── Sequencing Allocation ───────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; Objective: <span style="font-weight: bold;">min_mse</span></span></span>
 <span><span class="co">#&gt; Total capacity: <span style="font-weight: bold;">500</span> sequences</span></span>
 <span><span class="co">#&gt; Strata: 5</span></span>
@@ -165,13 +238,68 @@ while proportional allocation sacrifices detection power.</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 5 × 3</span></span></span>
 <span><span class="co">#&gt;   region   n_allocated proportion</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> Region_A         130      0.26 </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> Region_B          42      0.084</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> Region_C          44      0.088</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> Region_D         166      0.332</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> Region_E         118      0.236</span></span></code></pre></div>
-<p>Setting <code>min_per_stratum = 20</code> ensures every region gets
-at least 20 sequences, preventing any region from being invisible.</p>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> Region_A         126      0.252</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> Region_B          50      0.1  </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> Region_C          50      0.1  </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> Region_D         160      0.32 </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> Region_E         114      0.228</span></span></code></pre></div>
+<p>Setting <code>min_per_stratum = 50</code> gives every region at least
+50 sequences. <code>Region_B</code> and <code>Region_C</code>, which get
+fewer without the minimum, get 50 each, and the other regions give up
+sequences. The result is the allocation with the smallest variance among
+those that give every region at least 50 sequences.</p>
+</div>
+<div class="section level3">
+<h3 id="within-a-budget">Within a budget<a class="anchor" aria-label="anchor" href="#within-a-budget"></a>
+</h3>
+<p>Sequencing can cost more in some regions than in others. The cost of
+one sequence in each region is a column of the population data, named in
+<code>cost_col</code>, and <code>budget</code> limits the total cost of
+the allocation. The costs below are made up for the example, which uses
+100 sequences because the search within a budget takes longer as
+<code>total_capacity</code> and the number of regions grow. As a rough
+guide, it takes seconds for about a hundred sequences and can take
+minutes for several hundred (see
+<code><a href="../reference/surv_optimize_allocation.html">?surv_optimize_allocation</a></code>).</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">population_cost</span> <span class="op">&lt;-</span> <span class="va">sarscov2_surveillance</span><span class="op">$</span><span class="va">population</span></span>
+<span><span class="va">population_cost</span><span class="op">$</span><span class="va">cost</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">30</span>, <span class="fl">60</span>, <span class="fl">60</span>, <span class="fl">30</span>, <span class="fl">45</span><span class="op">)</span></span>
+<span><span class="va">design_cost</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_design.html">surv_design</a></span><span class="op">(</span></span>
+<span>  data <span class="op">=</span> <span class="va">sarscov2_surveillance</span><span class="op">$</span><span class="va">sequences</span>,</span>
+<span>  strata <span class="op">=</span> <span class="op">~</span> <span class="va">region</span>,</span>
+<span>  sequencing_rate <span class="op">=</span> <span class="va">sarscov2_surveillance</span><span class="op">$</span><span class="va">population</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"region"</span>, <span class="st">"seq_rate"</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>  population <span class="op">=</span> <span class="va">population_cost</span>,</span>
+<span>  source_type <span class="op">=</span> <span class="st">"source_type"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">alloc_free</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_optimize_allocation.html">surv_optimize_allocation</a></span><span class="op">(</span><span class="va">design_cost</span>, <span class="st">"min_mse"</span>,</span>
+<span>                                       total_capacity <span class="op">=</span> <span class="fl">100</span>,</span>
+<span>                                       cost_col <span class="op">=</span> <span class="st">"cost"</span><span class="op">)</span></span>
+<span><span class="va">alloc_free</span><span class="op">$</span><span class="va">allocation</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 5 × 5</span></span></span>
+<span><span class="co">#&gt;   region   n_allocated proportion per_sequence_cost allocated_cost</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> Region_A          26       0.26                30            780</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> Region_B           8       0.08                60            480</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> Region_C           9       0.09                60            540</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> Region_D          33       0.33                30            990</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> Region_E          24       0.24                45           <span style="text-decoration: underline;">1</span>080</span></span>
+<span><span class="va">alloc_budget</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_optimize_allocation.html">surv_optimize_allocation</a></span><span class="op">(</span><span class="va">design_cost</span>, <span class="st">"min_mse"</span>,</span>
+<span>                                         total_capacity <span class="op">=</span> <span class="fl">100</span>,</span>
+<span>                                         budget <span class="op">=</span> <span class="fl">3600</span>, cost_col <span class="op">=</span> <span class="st">"cost"</span><span class="op">)</span></span>
+<span><span class="va">alloc_budget</span><span class="op">$</span><span class="va">allocation</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 5 × 5</span></span></span>
+<span><span class="co">#&gt;   region   n_allocated proportion per_sequence_cost allocated_cost</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> Region_A          31       0.31                30            930</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> Region_B           5       0.05                60            300</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> Region_C           6       0.06                60            360</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> Region_D          40       0.4                 30           <span style="text-decoration: underline;">1</span>200</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> Region_E          18       0.18                45            810</span></span></code></pre></div>
+<p>Without a budget the costs do not change the allocation, which here
+costs 3870. With a budget of 3600, sequences move from the regions with
+costs of 60 and 45 to those with a cost of 30, and the allocation costs
+3600. It is the allocation with the smallest variance among those of 100
+sequences, with at least 2 in each region, that cost at most 3600.</p>
 </div>
 </div>
 <div class="section level2">
@@ -180,14 +308,16 @@ at least 20 sequences, preventing any region from being invisible.</p>
 <ul>
 <li>Use <strong><code>min_mse</code></strong> when your primary goal is
 accurate prevalence tracking.</li>
-<li>Use <strong><code>max_detection</code></strong> when hunting for
-rare emerging variants.</li>
-<li>Use <strong><code>min_imbalance</code></strong> when equity and
-representativeness are priorities.</li>
+<li>Use <strong><code>max_detection</code></strong> when the aim is to
+pick up a variant that is still confined to one region. For a variant
+with the same prevalence in every region, the probability of sequencing
+it depends on the total number of sequences only, not on how they are
+divided.</li>
+<li>Use <strong><code>min_imbalance</code></strong> when the allocation
+should follow the population shares.</li>
 </ul>
-<p>In practice, reviewing the <code><a href="../reference/surv_compare_allocations.html">surv_compare_allocations()</a></code>
-output helps stakeholders understand the trade-offs and choose based on
-their mandate.</p>
+<p><code><a href="../reference/surv_compare_allocations.html">surv_compare_allocations()</a></code> shows the three criteria side
+by side for each strategy.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

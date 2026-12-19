@@ -34,12 +34,12 @@ print(delay_fit)
 #> Distribution: "negbin"
 #> Strata: none (pooled)
 #> Observations: 1349
-#> Mean delay: 9.9 days
+#> Mean observed delay: 9.9 days (not corrected for truncation)
 #> 
 #> # A tibble: 1 × 5
 #>   stratum distribution    mu  size converged
 #>   <chr>   <chr>        <dbl> <dbl> <lgl>    
-#> 1 all     negbin        9.95  3.52 TRUE
+#> 1 all     negbin        9.95  3.51 TRUE
 plot(delay_fit)
 ```
 
@@ -56,7 +56,7 @@ days <- c(7, 14, 21, 28)
 probs <- surv_reporting_probability(delay_fit, delta = days)
 data.frame(days_ago = days, prob_reported = round(probs, 3))
 #>   days_ago prob_reported
-#> 1        7         0.403
+#> 1        7         0.404
 #> 2       14         0.797
 #> 3       21         0.949
 #> 4       28         0.989
@@ -76,17 +76,23 @@ nowcast <- surv_nowcast_lineage(design, delay_fit, "BA.2.86")
 plot(nowcast)
 ```
 
-![Observed (grey bars) vs nowcasted (orange line) counts for
+![Observed (gray bars) vs nowcasted (orange line) counts for
 BA.2.86](delay-correction_files/figure-html/nowcast-1.png)
 
-Observed (grey bars) vs nowcasted (orange line) counts for BA.2.86
+Observed (gray bars) vs nowcasted (orange line) counts for BA.2.86
 
-The grey bars show what has been observed; the orange line shows the
-delay-corrected estimate. The gap is largest in the most recent weeks.
+The gray bars show what has been observed; the orange line shows the
+delay-corrected estimate. In these example data the last report date is
+four weeks after the last collection date, so even the most recent week
+is more than 99% reported and the two hardly differ: the nowcast adds
+0.23 sequences to the 33 observed in the last week, and less than 0.05
+in every earlier week.
 
 ## Combined design + delay correction
 
-The main inference function applies both corrections simultaneously:
+[`surv_adjusted_prevalence()`](https://cuiweig.github.io/survinger/reference/surv_adjusted_prevalence.md)
+applies the design weights and divides the counts of each week and
+stratum by their reporting probability:
 
 ``` r
 
@@ -112,8 +118,62 @@ print(adjusted)
 #> # ℹ 1 more variable: mean_report_prob <dbl>
 ```
 
-The `mean_report_prob` column shows how complete each week’s data is.
-Low values indicate that the delay correction is doing heavy lifting.
+The `mean_report_prob` column shows how complete each week’s data is. A
+low value does not by itself mean that the prevalence estimate has
+moved. Prevalence is a proportion, and a reporting probability that is
+the same for every stratum of a week divides the numerator and the
+denominator alike and cancels. With one delay distribution for all
+strata, as fitted above, the strata of a week differ in reporting
+probability only through their median collection dates, so the estimate
+stays close to the design-weighted estimate of
+[`surv_lineage_prevalence()`](https://cuiweig.github.io/survinger/reference/surv_lineage_prevalence.md).
+Its standard error has its own design term,
+`p * (1 - p) * sum(w^2 * n) / sum(w * n)^2`, with sums over the cells of
+the week, their weights `w` and their numbers of records `n` (see
+[`?surv_adjusted_prevalence`](https://cuiweig.github.io/survinger/reference/surv_adjusted_prevalence.md)).
+It can therefore differ from the standard error of
+[`surv_lineage_prevalence()`](https://cuiweig.github.io/survinger/reference/surv_lineage_prevalence.md)
+even in complete weeks, in either direction. A delay term adds to it in
+incomplete weeks.
+
+Delays that differ between strata do not cancel. A stratum that reports
+more slowly is under-represented in recent weeks, and the unadjusted
+proportion leans toward the strata that report faster. To allow for
+this, fit the delay by stratum. The adjusted prevalence and the nowcast
+then use, for each record, the delay distribution of its stratum:
+
+``` r
+
+delay_by_region <- surv_estimate_delay(design, strata = ~ region)
+adjusted_region <- surv_adjusted_prevalence(design, delay_by_region,
+                                            "BA.2.86")
+design_only <- surv_lineage_prevalence(design, "BA.2.86")
+
+data.frame(
+  week = tail(adjusted$estimates$time, 4),
+  design_only = round(tail(design_only$estimates$prevalence, 4), 4),
+  pooled_delay = round(tail(adjusted$estimates$prevalence, 4), 4),
+  delay_by_region = round(tail(adjusted_region$estimates$prevalence, 4), 4)
+)
+#>       week design_only pooled_delay delay_by_region
+#> 1 2024-W23      0.6771       0.6771          0.6771
+#> 2 2024-W24      0.4690       0.4690          0.4690
+#> 3 2024-W25      0.3428       0.3427          0.3426
+#> 4 2024-W26      0.6313       0.6313          0.6314
+```
+
+In these example data the regions have similar delays, and the last
+report date is four weeks after the last collection date, so nearly all
+sequences of every week are in the data. The three estimates therefore
+differ by less than 0.001. For a stratified fit,
+[`surv_reporting_probability()`](https://cuiweig.github.io/survinger/reference/surv_reporting_probability.md)
+needs its `stratum` argument:
+
+``` r
+
+surv_reporting_probability(delay_by_region, delta = 7, stratum = "Region_C")
+#> [1] 0.3159976
+```
 
 ## Choosing a delay distribution
 
@@ -121,5 +181,11 @@ Low values indicate that the delay correction is doing heavy lifting.
   most settings.
 - **`poisson`**: Use when delays are very regular (rare).
 - **`lognormal`**: Use when delays have a heavy right tail.
-- **`nonparametric`**: No distributional assumption. Use when you have
-  enough data and suspect the parametric forms do not fit.
+- **`nonparametric`**: The product-limit estimator for right-truncated
+  data, which assumes no distributional form. It estimates the
+  distribution of the delay given that the delay is no longer than the
+  longest one the data can show, at most `max_delay` days, so its
+  reporting probabilities are too high if longer delays occur. Its
+  values for long delays rest on the earliest records only. Use it to
+  check a parametric fit when the records were collected over a period
+  several times longer than the delays.

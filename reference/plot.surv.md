@@ -38,3 +38,9 @@ plot(x, ...)
 ## Value
 
 A ggplot2 object.
+
+## Details
+
+For a `surv_delay_fit`, the plot shows the fitted probability of each
+delay from 0 to the `max_delay` of the fit, in one panel per stratum if
+the fit is stratified.

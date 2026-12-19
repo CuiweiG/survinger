@@ -8,5 +8,7 @@
   Allocation](https://cuiweig.github.io/survinger/articles/allocation-optimization.md):
 - [Delay-Adjusted
   Nowcasting](https://cuiweig.github.io/survinger/articles/delay-correction.md):
-- [Real-World Case Study: European COVID-19 Genomic
-  Surveillance](https://cuiweig.github.io/survinger/articles/real-world-ecdc.md):
+- [Case Study: European COVID-19 Variant Counts from
+  ECDC](https://cuiweig.github.io/survinger/articles/real-world-ecdc.md):
+- [Agreement with the survey
+  package](https://cuiweig.github.io/survinger/articles/survey-agreement.md):

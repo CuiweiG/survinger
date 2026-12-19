@@ -1,8 +1,7 @@
 # Sensitivity analysis across methods
 
 Runs all three prevalence estimators and delay/no-delay variants on the
-same design, producing a comparison table. Essential for robustness
-checks in publications.
+same design, producing a comparison table.
 
 ## Usage
 
@@ -42,7 +41,10 @@ surv_sensitivity(
 ## Value
 
 A tibble with one row per method-time combination, columns: method,
-time, prevalence, se, ci_lower, ci_upper.
+time, prevalence, se, ci_lower, ci_upper. If the population sizes cannot
+be used for post-stratification (see
+[`surv_lineage_prevalence()`](https://cuiweig.github.io/survinger/reference/surv_lineage_prevalence.md)),
+the post-stratified rows are left out with a warning.
 
 ## See also
 

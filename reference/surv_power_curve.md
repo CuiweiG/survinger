@@ -1,8 +1,8 @@
 # Compute power curve for detection across prevalence range
 
-Generates a detection probability curve that can be directly plotted or
-included in publications. Answers: "At what prevalence does our
-surveillance achieve X% detection?"
+Computes the detection probability over a range of prevalences, to show
+at what prevalence the surveillance reaches a given probability of
+detection.
 
 ## Usage
 
@@ -31,7 +31,8 @@ plot(x, ...)
 
 - delay_fit:
 
-  Optional `surv_delay_fit`.
+  Optional `surv_delay_fit`. A fit with strata is an error, because one
+  reporting probability is applied to every stratum.
 
 - thresholds:
 
@@ -59,6 +60,13 @@ A list with:
   Tibble with threshold, prevalence_needed columns.
 
 A ggplot2 object.
+
+## Details
+
+The detection probabilities are those of
+[`surv_detection_probability()`](https://cuiweig.github.io/survinger/reference/surv_detection_probability.md),
+which counts every sequence of the design, also one whose lineage is
+missing.
 
 ## See also
 

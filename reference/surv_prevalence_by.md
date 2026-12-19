@@ -49,7 +49,16 @@ surv_prevalence_by(
 ## Value
 
 A tibble with columns: group, time, lineage, prevalence, se, ci_lower,
-ci_upper, n_obs, effective_n.
+ci_upper, n_obs, effective_n. A group with fewer than five sequences, or
+in which no sequence has both a time value and a lineage, has one row
+with a missing `time`, `n_obs` 0 and missing estimates.
+
+## Details
+
+A `lineage` that is not in the design data gives one warning, as in
+[`surv_lineage_prevalence()`](https://cuiweig.github.io/survinger/reference/surv_lineage_prevalence.md).
+A group whose sequences do not include the lineage gives no warning; its
+estimates are 0.
 
 ## See also
 
@@ -64,9 +73,6 @@ d <- surv_design(sim$sequences, ~ region,
                  sim$population[c("region", "seq_rate")],
                  sim$population, source_type = "source_type")
 surv_prevalence_by(d, "BA.2.86", by = "region")
-#> Warning: Lineage "BA.2.86" not found in data.
-#> ℹ Available lineages: BA.5, Other, XBB.1.5
-#> ℹ Did you mean "BA.5"?
 #> # A tibble: 40 × 9
 #>    group    time    lineage prevalence    se ci_lower ci_upper n_obs effective_n
 #>    <chr>    <chr>   <chr>        <dbl> <dbl>    <dbl>    <dbl> <int>       <dbl>

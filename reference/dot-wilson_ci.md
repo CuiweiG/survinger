@@ -1,7 +1,7 @@
 # Wilson score interval for a proportion
 
-Provides valid coverage even at p-hat = 0 or 1, unlike Wald. Reference:
-Wilson (1927) JASA; Agresti & Coull (1998) TAS.
+Unlike the Wald interval, it does not have zero width at p-hat = 0 or 1.
+Reference: Wilson (1927) JASA; Agresti & Coull (1998) TAS.
 
 ## Usage
 

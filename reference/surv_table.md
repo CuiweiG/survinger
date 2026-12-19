@@ -1,8 +1,10 @@
 # Format prevalence results for knitr tables
 
-Produces a publication-ready summary table from any survinger result.
-Automatically called when objects are printed inside RMarkdown chunks if
-`knitr` is loaded.
+Produces a summary table from a survinger result. It is not called
+automatically: printing a result in an R Markdown chunk uses its
+[`print()`](https://rdrr.io/r/base/print.html) method. To show the table
+in a document, pass the result of `surv_table()` to a table function
+such as [`knitr::kable()`](https://rdrr.io/pkg/knitr/man/kable.html).
 
 ## Usage
 

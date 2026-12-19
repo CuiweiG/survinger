@@ -4,22 +4,27 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Real-World Case Study: European COVID-19 Genomic Surveillance • survinger</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<title>Case Study: European COVID-19 Variant Counts from ECDC • survinger</title>
+<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
+<link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="icon" sizes="any" href="../favicon.ico">
+<link rel="manifest" href="../site.webmanifest">
+<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Real-World Case Study: European COVID-19 Genomic Surveillance">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Case Study: European COVID-19 Variant Counts from ECDC">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-primary" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">survinger</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +40,8 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/allocation-optimization.html">Optimizing Sequencing Resource Allocation</a></li>
     <li><a class="dropdown-item" href="../articles/delay-correction.html">Delay-Adjusted Nowcasting</a></li>
-    <li><a class="dropdown-item" href="../articles/real-world-ecdc.html">Real-World Case Study: European COVID-19 Genomic Surveillance</a></li>
+    <li><a class="dropdown-item" href="../articles/real-world-ecdc.html">Case Study: European COVID-19 Variant Counts from ECDC</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-agreement.html">Agreement with the survey package</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -45,6 +51,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/CuiweiG/survinger/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -57,8 +71,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-
-      <h1>Real-World Case Study: European COVID-19 Genomic Surveillance</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Case Study: European COVID-19 Variant Counts from ECDC</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/CuiweiG/survinger/blob/main/vignettes/real-world-ecdc.Rmd" class="external-link"><code>vignettes/real-world-ecdc.Rmd</code></a></small>
@@ -70,19 +83,27 @@
 <div class="section level2">
 <h2 id="motivation">Motivation<a class="anchor" aria-label="anchor" href="#motivation"></a>
 </h2>
-<p>The examples in other vignettes use simulated data. Here we
-demonstrate survinger on <strong>real surveillance data</strong> from
-the European Centre for Disease Prevention and Control (ECDC), showing
-that design weighting produces meaningfully different estimates than
-naive methods.</p>
+<p>The examples in other vignettes use simulated data. This one starts
+from the weekly variant counts published by the European Centre for
+Disease Prevention and Control (ECDC). The individual records are
+<strong>reconstructed from those aggregate counts</strong>: collection
+dates within each week and reporting delays are simulated, and the
+sequencing rates are approximate. The case study therefore shows how
+much design weighting changes the estimates. It cannot show how close
+either estimate is to the true prevalence, which is not known.</p>
 </div>
 <div class="section level2">
 <h2 id="data-source">Data source<a class="anchor" aria-label="anchor" href="#data-source"></a>
 </h2>
 <p>We use the ECDC’s open COVID-19 variant surveillance dataset, which
 reports weekly variant detections by EU/EEA country. The data is
-publicly available at <a href="https://opendata.ecdc.europa.eu/covid19/virusvariant/" class="external-link uri">https://opendata.ecdc.europa.eu/covid19/virusvariant/</a>.</p>
-<p>Five countries with dramatically different sequencing capacities:</p>
+publicly available at <a href="https://opendata.ecdc.europa.eu/covid19/virusvariant/" class="external-link uri">https://opendata.ecdc.europa.eu/covid19/virusvariant/</a>.
+The example uses the rows that ECDC takes from GISAID. ECDC’s file also
+has rows from TESSy, which largely report the same sequences, so they
+are left out. Each weekly count of a variant in a country becomes that
+many records, without a cap, which gives 115,799 records for 2023.</p>
+<p>The approximate sequencing rates of the five countries differ
+widely:</p>
 <table class="table">
 <thead><tr class="header">
 <th>Country</th>
@@ -117,13 +138,19 @@ publicly available at <a href="https://opendata.ecdc.europa.eu/covid19/virusvari
 </tr>
 </tbody>
 </table>
-<p>This 40-fold range means naive prevalence estimates are dominated by
-Denmark, even though it represents a small fraction of European
-population.</p>
+<p>Because of this 40-fold range, a count of sequences gives Denmark far
+more weight than its share of the cases: Denmark has 17% of the
+reconstructed records but 4% of the cases implied by the approximate
+rates, and Romania 2% of the records but 15% of the cases.</p>
 </div>
 <div class="section level2">
 <h2 id="setting-up-the-design">Setting up the design<a class="anchor" aria-label="anchor" href="#setting-up-the-design"></a>
 </h2>
+<p>The object <code>ecdc_surveillance</code> is not shipped with the
+package. It is built by <code>data-raw/process_ecdc.R</code> in the
+GitHub repository (<a href="https://github.com/CuiweiG/survinger" class="external-link uri">https://github.com/CuiweiG/survinger</a>), which saves it to
+<code>data-raw/ecdc_surveillance.rds</code>; the code below needs
+it.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/CuiweiG/survinger" class="external-link">survinger</a></span><span class="op">)</span></span>
 <span></span>
@@ -139,63 +166,97 @@ population.</p>
 <div class="section level2">
 <h2 id="sequencing-inequality">Sequencing inequality<a class="anchor" aria-label="anchor" href="#sequencing-inequality"></a>
 </h2>
-<p><img src="figures/ecdc_rates.png" class="r-plt" alt="" width="100%"></p>
-<p>Denmark sequences over 40 times more per capita than Romania — a
-<strong>Gini coefficient of 0.54</strong> indicating high
-inequality.</p>
+<p>Denmark sequences a share of its cases about 40 times larger than
+Romania does; across the five approximate rates the <strong>Gini
+coefficient is 0.54</strong>.</p>
 </div>
 <div class="section level2">
-<h2 id="the-bias-problem-weighted-vs-naive">The bias problem: weighted vs naive<a class="anchor" aria-label="anchor" href="#the-bias-problem-weighted-vs-naive"></a>
+<h2 id="weighted-and-naive-estimates">Weighted and naive estimates<a class="anchor" aria-label="anchor" href="#weighted-and-naive-estimates"></a>
 </h2>
-<p><img src="figures/ecdc_compare.png" class="r-plt" alt="" width="100%"></p>
-<p><strong>Key finding:</strong> On this real European data, the naive
-estimate deviates from the design-weighted estimate by an average of
-<strong>3.8 percentage points</strong> — enough to change public health
-decision-making about variant risk levels.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">weighted</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_lineage_prevalence.html">surv_lineage_prevalence</a></span><span class="op">(</span><span class="va">design</span>, <span class="st">"XBB.1.5-like"</span><span class="op">)</span></span>
+<span><span class="va">naive</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_naive_prevalence.html">surv_naive_prevalence</a></span><span class="op">(</span><span class="va">design</span>, <span class="st">"XBB.1.5-like"</span><span class="op">)</span></span>
+<span><span class="va">difference</span> <span class="op">&lt;-</span> <span class="va">naive</span><span class="op">$</span><span class="va">estimates</span><span class="op">$</span><span class="va">prevalence</span> <span class="op">-</span> <span class="va">weighted</span><span class="op">$</span><span class="va">estimates</span><span class="op">$</span><span class="va">prevalence</span></span></code></pre></div>
+<p>In this example the naive estimate differs from the design-weighted
+estimate by <strong>2.4 percentage points</strong> on average for the
+XBB.1.5-like lineages over 46 weeks, and by up to 7.9 points in a single
+week. It is the lower of the two in 30 of the 46 weeks: Denmark and
+Germany have larger shares of the records than of the cases, and less
+XBB.1.5-like than the weighted estimate in most weeks. A difference of
+that size can move an estimate across a prevalence threshold used for
+decisions.</p>
 </div>
 <div class="section level2">
-<h2 id="optimal-resource-allocation">Optimal resource allocation<a class="anchor" aria-label="anchor" href="#optimal-resource-allocation"></a>
+<h2 id="allocation-of-1000-sequences">Allocation of 1,000 sequences<a class="anchor" aria-label="anchor" href="#allocation-of-1000-sequences"></a>
 </h2>
-<p><img src="figures/ecdc_allocation.png" class="r-plt" alt="" width="100%"></p>
+<p>For these data,
+<code>surv_optimize_allocation(design, "min_mse", total_capacity = 1000)</code>
+gives 415 sequences to France, 276 to Germany, 151 to Romania, 123 to
+Poland and 35 to Denmark. This is the integer allocation, with at least
+2 sequences per country, that has the smallest variance of the
+stratified estimate of the share of XBB.1.5-like, the most frequent
+lineage other than “Other”. The shares of the countries are taken from
+<code>n_positive</code>, and the share of XBB.1.5-like in each country
+from all its records.</p>
 </div>
 <div class="section level2">
 <h2 id="delay-correction-and-nowcasting">Delay correction and nowcasting<a class="anchor" aria-label="anchor" href="#delay-correction-and-nowcasting"></a>
 </h2>
-<p><img src="figures/ecdc_delay.png" class="r-plt" alt="" width="100%"></p>
-<p><img src="figures/ecdc_nowcast.png" class="r-plt" alt="" width="100%"></p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">delay</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_estimate_delay.html">surv_estimate_delay</a></span><span class="op">(</span><span class="va">design</span><span class="op">)</span></span>
+<span><span class="va">nowcast</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_nowcast_lineage.html">surv_nowcast_lineage</a></span><span class="op">(</span><span class="va">design</span>, <span class="va">delay</span>, <span class="st">"XBB.1.5-like"</span><span class="op">)</span></span>
+<span><span class="va">adjusted</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_adjusted_prevalence.html">surv_adjusted_prevalence</a></span><span class="op">(</span><span class="va">design</span>, <span class="va">delay</span>, <span class="st">"XBB.1.5-like"</span><span class="op">)</span></span></code></pre></div>
+<p>The reporting delays of the reconstructed records were drawn from a
+negative binomial distribution with mean 12 days and size 3
+(<code>data-raw/process_ecdc.R</code>);
+<code><a href="../reference/surv_estimate_delay.html">surv_estimate_delay()</a></code> fits a negative binomial with mean
+12.0 days and size 2.99. The records are not cut off at a reporting
+date: every simulated report is in the data. The reference date of the
+fit is the last report date, 2024-01-05, which is 49 days after the
+median collection date of the last week (2023-W46), so the reporting
+probability is above 0.999 in every week. The nowcast therefore adds
+less than 0.1% to the observed number of XBB.1.5-like sequences in any
+week.</p>
 </div>
 <div class="section level2">
 <h2 id="combined-correction">Combined correction<a class="anchor" aria-label="anchor" href="#combined-correction"></a>
 </h2>
-<p><img src="figures/ecdc_adjusted.png" class="r-plt" alt="" width="100%"></p>
+<p>For the same reason, the estimates of
+<code><a href="../reference/surv_adjusted_prevalence.html">surv_adjusted_prevalence()</a></code> differ from the Hajek estimates
+by less than 0.001 percentage points in every week. The delay correction
+changes the estimates only when the most recent records are still
+incomplete, which is not the case here.</p>
 </div>
 <div class="section level2">
 <h2 id="key-takeaways">Key takeaways<a class="anchor" aria-label="anchor" href="#key-takeaways"></a>
 </h2>
 <ol style="list-style-type: decimal">
 <li>
-<strong>Sequencing inequality is real and large</strong> (40-fold
-range, Gini = 0.54).</li>
+<strong>Sequencing rates differ widely</strong> (about 40-fold in
+the approximate rates used here, Gini = 0.54).</li>
 <li>
-<strong>Naive estimates are biased</strong> (3.8 pp average
-difference).</li>
+<strong>Naive counts lean toward the countries that sequence
+most</strong> (2.4 pp average difference from the weighted
+estimate).</li>
 <li>
-<strong>Design weighting corrects this</strong> using
+<strong>Design weighting removes that dependence</strong> using
 inverse-probability weights.</li>
 <li>
-<strong>Delay correction matters</strong> for the most recent 2–3
-weeks.</li>
+<strong>Delay correction changes nothing here</strong>: every
+simulated report is in the data, so the reporting probability of every
+week is above 0.999.</li>
 <li>
-<strong>survinger handles all of this</strong> in a unified
-pipeline.</li>
+<strong>One design object serves every step</strong>: the same
+<code>design</code> is passed to the prevalence, allocation, delay and
+nowcasting functions above.</li>
 </ol>
 </div>
 <div class="section level2">
 <h2 id="reproducibility">Reproducibility<a class="anchor" aria-label="anchor" href="#reproducibility"></a>
 </h2>
-<p>The full processing script is in <code>data-raw/process_ecdc.R</code>
-in the package source. Raw data from ECDC can be re-downloaded at any
-time.</p>
+<p>The full processing script is <code>data-raw/process_ecdc.R</code> in
+the GitHub repository (<a href="https://github.com/CuiweiG/survinger" class="external-link uri">https://github.com/CuiweiG/survinger</a>); it is not part of
+the package. Raw data from ECDC can be re-downloaded at any time.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

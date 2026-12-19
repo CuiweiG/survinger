@@ -26,7 +26,8 @@ surv_detection_probability(
 
 - delay_fit:
 
-  Optional `surv_delay_fit`.
+  Optional `surv_delay_fit`. A fit with strata is an error, because one
+  reporting probability is applied to every stratum.
 
 - n_periods:
 
@@ -39,6 +40,20 @@ surv_detection_probability(
 ## Value
 
 A list with `overall`, `cumulative`, `by_stratum`, `parameters`.
+
+## Details
+
+The sequences per week of a stratum are its sequences divided by the
+number of epiweeks with sequences in the design. A sequence without a
+collection date is counted among the sequences and adds no week.
+
+Every sequence of the design is counted, also one whose lineage is
+missing, which
+[`surv_lineage_prevalence()`](https://cuiweig.github.io/survinger/reference/surv_lineage_prevalence.md)
+leaves out. To count only sequences with a lineage, remove the others
+with
+[`surv_filter()`](https://cuiweig.github.io/survinger/reference/surv_filter.md)
+first.
 
 ## Examples
 

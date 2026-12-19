@@ -55,12 +55,22 @@ surv_design(
 - sequencing_rate:
 
   Either a one-sided formula (`~ n_sequenced / n_positive`), a named
-  numeric vector, or a data frame with strata columns and `seq_rate`.
+  numeric vector, or a data frame with strata columns and `seq_rate`. A
+  data frame needs one row for every stratum of `population`, and a
+  vector one element. Every rate must be greater than 0 and at most 1; a
+  rate above 1 by no more than `1e-8`, as floating-point arithmetic can
+  give, is taken as 1. Any other rate, including a missing or infinite
+  one, is an error that names the strata. A stratum without sequences
+  can be left out of `population`, or given the rate it is planned to
+  have.
 
 - population:
 
   Data frame with one row per stratum, containing stratification
-  variables and population-level denominators.
+  variables and population-level denominators. Every stratum that has
+  sequences in `data` needs a row; otherwise an error names the strata
+  that are missing. Strata without sequences are allowed. A stratum with
+  more than one row is an error that names it.
 
 - date_collected:
 
@@ -73,7 +83,11 @@ surv_design(
 
 - lineage:
 
-  Column name for lineage. Default `"lineage"`.
+  Column name for lineage. Default `"lineage"`. A missing lineage is
+  `NA`. In a factor column, a level `NA`, as
+  [`addNA()`](https://rdrr.io/r/base/factor.html) adds, marks a missing
+  lineage as well: the level is dropped from the stored data, so that
+  its sequences are `NA` there.
 
 - source_type:
 

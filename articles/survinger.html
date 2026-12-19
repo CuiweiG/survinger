@@ -5,7 +5,12 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Introduction to survinger • survinger</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
+<link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="icon" sizes="any" href="../favicon.ico">
+<link rel="manifest" href="../site.webmanifest">
+<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -15,11 +20,11 @@
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-primary" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">survinger</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +40,8 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/allocation-optimization.html">Optimizing Sequencing Resource Allocation</a></li>
     <li><a class="dropdown-item" href="../articles/delay-correction.html">Delay-Adjusted Nowcasting</a></li>
-    <li><a class="dropdown-item" href="../articles/real-world-ecdc.html">Real-World Case Study: European COVID-19 Genomic Surveillance</a></li>
+    <li><a class="dropdown-item" href="../articles/real-world-ecdc.html">Case Study: European COVID-19 Variant Counts from ECDC</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-agreement.html">Agreement with the survey package</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -45,6 +51,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/CuiweiG/survinger/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -57,8 +71,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-
-      <h1>Introduction to survinger</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Introduction to survinger</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/CuiweiG/survinger/blob/main/vignettes/survinger.Rmd" class="external-link"><code>vignettes/survinger.Rmd</code></a></small>
@@ -70,37 +83,38 @@
 <div class="section level2">
 <h2 id="the-problem">The problem<a class="anchor" aria-label="anchor" href="#the-problem"></a>
 </h2>
-<p>Pathogen genomic surveillance is the backbone of pandemic
-preparedness. By sequencing positive samples and tracking lineage
-frequencies over time, public health agencies can detect emerging
-variants early and monitor their spread.</p>
-<p>However, real-world surveillance systems have a fundamental bias
-problem: <strong>sequencing rates are highly unequal across regions and
-institutions.</strong> A well-resourced capital city might sequence 15%
-of positive cases, while a rural area sequences only 0.5%. If you simply
-count uploaded sequences to estimate “what fraction is variant X?”, the
-answer is dominated by high-sequencing regions — regardless of what is
-actually circulating elsewhere.</p>
-<p>On top of this, there is a <strong>reporting delay</strong> problem.
-From sample collection to sequence upload, 1–4 weeks can pass. This
-means the most recent weeks of data are always incomplete, and naive
-trend estimates systematically undercount the latest period.</p>
-<p><strong>survinger</strong> addresses both problems in a unified
-framework.</p>
+<p>In pathogen genomic surveillance, public health agencies sequence a
+share of the positive samples and track the frequencies of lineages over
+time, to detect new variants and follow their spread.</p>
+<p>The share of the cases that is sequenced often differs between
+regions and institutions. A well-resourced capital city might sequence
+15% of its positive cases, and a rural area 0.5%. If the share of a
+variant is estimated by counting sequences, each region counts in
+proportion to its number of sequences rather than its number of cases,
+so the estimate follows the regions that sequence most, whatever
+circulates elsewhere.</p>
+<p>Sequences also arrive with a delay: 1–4 weeks can pass between sample
+collection and sequence upload, so the counts of the most recent weeks
+are incomplete.</p>
+<p><strong>survinger</strong> weights each sequence by the inverse of
+the sequencing rate of its stratum, and divides the counts of recent
+weeks by the estimated probability that a sequence has been
+reported.</p>
 </div>
 <div class="section level2">
 <h2 id="what-survinger-does">What survinger does<a class="anchor" aria-label="anchor" href="#what-survinger-does"></a>
 </h2>
-<p>The package provides three core capabilities:</p>
+<p>The package covers three tasks:</p>
 <ol style="list-style-type: decimal">
-<li><p><strong>Resource allocation</strong>: Given limited sequencing
-capacity, how should sequences be distributed across regions and sources
-to maximize surveillance value?</p></li>
+<li><p><strong>Resource allocation</strong>: Given a fixed number of
+sequences, how should they be divided among regions and sources, to
+estimate prevalence precisely or to detect a new variant?</p></li>
 <li><p><strong>Design-weighted estimation</strong>: Given that
-sequencing rates differ, how do we estimate lineage prevalence
-correctly?</p></li>
+sequencing rates differ, how should lineage prevalence be
+estimated?</p></li>
 <li><p><strong>Delay-adjusted nowcasting</strong>: Given that recent
-data is incomplete, what is the true current trend?</p></li>
+data are incomplete, how many sequences of each recent week are still to
+be reported?</p></li>
 </ol>
 </div>
 <div class="section level2">
@@ -135,8 +149,10 @@ inverse-probability weights automatically.</p>
 <div class="section level2">
 <h2 id="comparing-weighted-vs-naive-estimates">Comparing weighted vs naive estimates<a class="anchor" aria-label="anchor" href="#comparing-weighted-vs-naive-estimates"></a>
 </h2>
-<p>The core value proposition: <strong>design-weighted estimates correct
-for sequencing inequality.</strong></p>
+<p>The design-weighted estimate weights each sequence by the inverse of
+the sequencing rate of its region, so that each region counts in
+proportion to its cases rather than its sequences. The naive estimate is
+the plain proportion of the sequences.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">weighted</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_lineage_prevalence.html">surv_lineage_prevalence</a></span><span class="op">(</span><span class="va">design</span>, <span class="st">"BA.2.86"</span>, method <span class="op">=</span> <span class="st">"hajek"</span><span class="op">)</span></span>
 <span><span class="va">naive</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_naive_prevalence.html">surv_naive_prevalence</a></span><span class="op">(</span><span class="va">design</span>, <span class="st">"BA.2.86"</span><span class="op">)</span></span>
@@ -146,8 +162,14 @@ for sequencing inequality.</strong></p>
 Weighted vs naive prevalence estimates for BA.2.86
 </p>
 </div>
-<p>The gap between the two lines shows the bias introduced by ignoring
-unequal sequencing rates.</p>
+<p>The gap between the two lines is the difference that the weights
+make. In these simulated data every region has the same lineage mix
+apart from random variation, so the gap is not a systematic error of the
+naive estimate: it changes sign from week to week, and the naive
+estimate is the higher of the two in 14 of the 26 weeks. Weighting
+corrects a systematic error when the regions that sequence more have a
+different lineage mix, as in
+<code><a href="../articles/real-world-ecdc.html">vignette("real-world-ecdc")</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="optimizing-resource-allocation">Optimizing resource allocation<a class="anchor" aria-label="anchor" href="#optimizing-resource-allocation"></a>
@@ -157,7 +179,7 @@ them?</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">alloc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_optimize_allocation.html">surv_optimize_allocation</a></span><span class="op">(</span><span class="va">design</span>, <span class="st">"min_mse"</span>, total_capacity <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">alloc</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ── Optimal Sequencing Allocation ───────────────────────────────────────────────</span></span>
+<span><span class="co">#&gt; ── Sequencing Allocation ───────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; Objective: <span style="font-weight: bold;">min_mse</span></span></span>
 <span><span class="co">#&gt; Total capacity: <span style="font-weight: bold;">500</span> sequences</span></span>
 <span><span class="co">#&gt; Strata: 5</span></span>
@@ -176,11 +198,11 @@ them?</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 5 × 4</span></span></span>
 <span><span class="co">#&gt;   strategy      total_mse detection_prob  imbalance</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> equal          0.000<span style="text-decoration: underline;">569</span>          0.993 0.048<span style="text-decoration: underline;">6</span>    </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> proportional   0.000<span style="text-decoration: underline;">460</span>          0.993 0.000<span style="text-decoration: underline;">004</span>82</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> min_mse        0.000<span style="text-decoration: underline;">459</span>          0.993 0.000<span style="text-decoration: underline;">029</span>2 </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> max_detection  0.000<span style="text-decoration: underline;">560</span>          0.993 0.045<span style="text-decoration: underline;">6</span>    </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> min_imbalance  0.000<span style="text-decoration: underline;">460</span>          0.993 0.000<span style="text-decoration: underline;">004</span>82</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> equal          0.000<span style="text-decoration: underline;">571</span>          0.634 0.048<span style="text-decoration: underline;">6</span>    </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> proportional   0.000<span style="text-decoration: underline;">461</span>          0.683 0.000<span style="text-decoration: underline;">001</span>82</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> min_mse        0.000<span style="text-decoration: underline;">461</span>          0.683 0.000<span style="text-decoration: underline;">029</span>2 </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> max_detection  0.000<span style="text-decoration: underline;">475</span>          0.685 0.002<span style="text-decoration: underline;">57</span>   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> min_imbalance  0.000<span style="text-decoration: underline;">461</span>          0.683 0.000<span style="text-decoration: underline;">001</span>82</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="delay-correction">Delay correction<a class="anchor" aria-label="anchor" href="#delay-correction"></a>
@@ -194,12 +216,12 @@ counts:</p>
 <span><span class="co">#&gt; Distribution: <span style="color: #0000BB;">"negbin"</span></span></span>
 <span><span class="co">#&gt; Strata: none (pooled)</span></span>
 <span><span class="co">#&gt; Observations: 1349</span></span>
-<span><span class="co">#&gt; Mean delay: 9.9 days</span></span>
+<span><span class="co">#&gt; Mean observed delay: 9.9 days (not corrected for truncation)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 5</span></span></span>
 <span><span class="co">#&gt;   stratum distribution    mu  size converged</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>    </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> all     negbin        9.95  3.52 TRUE</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> all     negbin        9.95  3.51 TRUE</span></span>
 <span></span>
 <span><span class="va">nowcast</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_nowcast_lineage.html">surv_nowcast_lineage</a></span><span class="op">(</span><span class="va">design</span>, <span class="va">delay_fit</span>, <span class="st">"BA.2.86"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">nowcast</span><span class="op">)</span></span></code></pre></div>
@@ -208,8 +230,13 @@ counts:</p>
 <div class="section level2">
 <h2 id="combined-correction">Combined correction<a class="anchor" aria-label="anchor" href="#combined-correction"></a>
 </h2>
-<p>The main inference function applies both design weighting and delay
-correction simultaneously:</p>
+<p><code><a href="../reference/surv_adjusted_prevalence.html">surv_adjusted_prevalence()</a></code> applies the design weights
+and divides the counts of each week and stratum by their reporting
+probability. In these data nearly every sequence has been reported, so
+its estimates differ from those of
+<code><a href="../reference/surv_lineage_prevalence.html">surv_lineage_prevalence()</a></code> by less than 0.0001;
+<code><a href="../articles/delay-correction.html">vignette("delay-correction")</a></code> explains when the correction
+changes the estimate.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">adjusted</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/surv_adjusted_prevalence.html">surv_adjusted_prevalence</a></span><span class="op">(</span><span class="va">design</span>, <span class="va">delay_fit</span>, <span class="st">"BA.2.86"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">adjusted</span><span class="op">)</span></span>
@@ -250,17 +277,18 @@ prevalence?</p>
 <p>The <a href="https://CRAN.R-project.org/package=phylosamp" class="external-link">phylosamp</a>
 package provides sample size calculations for variant surveillance — it
 answers <em>“how many sequences do I need in total?”</em></p>
-<p>survinger answers the next question: <em>“Given my fixed capacity,
-how do I allocate it optimally, and how do I correct the resulting
-estimates for the biases my design introduces?”</em></p>
-<p>The two packages are complementary, not competing.</p>
+<p>survinger starts from a fixed capacity: <em>“How do I divide it among
+strata, and how do I estimate prevalence from sequences sampled at
+unequal rates?”</em></p>
+<p>The two can be used together: phylosamp for the total number of
+sequences, survinger for dividing them and for the estimates.</p>
 </div>
 <div class="section level2">
 <h2 id="next-steps">Next steps<a class="anchor" aria-label="anchor" href="#next-steps"></a>
 </h2>
 <ul>
 <li>
-<code><a href="../articles/allocation-optimization.html">vignette("allocation-optimization")</a></code> — deep dive into
+<code><a href="../articles/allocation-optimization.html">vignette("allocation-optimization")</a></code> — resource
 allocation</li>
 <li>
 <code><a href="../articles/delay-correction.html">vignette("delay-correction")</a></code> — delay estimation and

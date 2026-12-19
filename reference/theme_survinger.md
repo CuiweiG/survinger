@@ -1,7 +1,9 @@
-# Publication-quality ggplot2 theme
+# A minimal ggplot2 theme with a panel border
 
-A clean, high-contrast theme suitable for journal publication. Follows
-Nature/Lancet figure guidelines.
+Based on
+[`ggplot2::theme_minimal()`](https://ggplot2.tidyverse.org/reference/ggtheme.html),
+with light major grid lines, no minor grid lines, a dark panel border
+and the legend at the bottom.
 
 ## Usage
 

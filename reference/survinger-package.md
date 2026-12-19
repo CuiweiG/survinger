@@ -6,8 +6,9 @@ surveillance conditions. Implements constrained allocation optimization
 for limited sequencing capacity across multiple regions and sample
 sources. Includes Horvitz-Thompson and post-stratified estimators that
 account for unequal sequencing rates, delay-adjusted nowcasting for
-right-censored reporting data, and combined design-weighted
-delay-corrected inference with uncertainty propagation.
+right-truncated reporting data, and combined design-weighted
+delay-corrected inference whose standard errors include sampling and
+reporting variability but treat the fitted delay distribution as known.
 
 ## See also
 

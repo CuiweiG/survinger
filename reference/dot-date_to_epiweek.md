@@ -16,4 +16,4 @@ Convert Date vector to ISO epiweek strings (YYYY-Wnn)
 
 ## Value
 
-Character vector of epiweek labels.
+Character vector of epiweek labels, `NA` for a missing date.
