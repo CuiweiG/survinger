@@ -1,16 +1,15 @@
-<h1 align="center">survinger</h1>
-<p align="center"><em>Design-adjusted inference for pathogen lineage surveillance<br>under unequal sequencing and reporting delays</em></p>
+# survinger <img src="man/figures/logo.png" align="right" height="139" alt="" />
 
-<p align="center">
-<a href="https://CRAN.R-project.org/package=survinger"><img src="https://www.r-pkg.org/badges/version/survinger" alt="CRAN status" /></a>
-<a href="https://cran.r-project.org/web/checks/check_results_survinger.html"><img src="https://badges.cranchecks.info/worst/survinger.svg" alt="CRAN checks" /></a>
-<a href="https://CRAN.R-project.org/package=survinger"><img src="https://cranlogs.r-pkg.org/badges/grand-total/survinger" alt="CRAN downloads" /></a>
-<a href="https://github.com/CuiweiG/survinger/actions/workflows/R-CMD-check.yml"><img src="https://github.com/CuiweiG/survinger/actions/workflows/R-CMD-check.yml/badge.svg" alt="R-CMD-check" /></a>
-<a href="https://doi.org/10.32614/CRAN.package.survinger"><img src="https://img.shields.io/badge/DOI-10.32614%2FCRAN.package.survinger-blue.svg" alt="DOI" /></a>
-<a href="https://opensource.org/license/mit"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT" /></a>
-</p>
+<!-- badges: start -->
+[![CRAN status](https://www.r-pkg.org/badges/version/survinger)](https://CRAN.R-project.org/package=survinger)
+[![CRAN checks](https://badges.cranchecks.info/worst/survinger.svg)](https://cran.r-project.org/web/checks/check_results_survinger.html)
+[![CRAN downloads](https://cranlogs.r-pkg.org/badges/grand-total/survinger)](https://CRAN.R-project.org/package=survinger)
+[![R-CMD-check](https://github.com/CuiweiG/survinger/actions/workflows/R-CMD-check.yml/badge.svg)](https://github.com/CuiweiG/survinger/actions/workflows/R-CMD-check.yml)
+[![DOI](https://img.shields.io/badge/DOI-10.32614%2FCRAN.package.survinger-blue.svg)](https://doi.org/10.32614/CRAN.package.survinger)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/license/mit)
+<!-- badges: end -->
 
----
+*Design-adjusted inference for pathogen lineage surveillance under unequal sequencing and reporting delays*
 
 ## The problem
 
@@ -18,27 +17,31 @@ Genomic surveillance systems sequence unevenly. In the approximate rates of the 
 
 **In an example built from ECDC's weekly variant counts for five EU countries, the naive count differs from the design-weighted estimate by up to 7.9 percentage points** (XBB.1.5-like lineages; 2.4 points on average over 46 weeks). The example uses the rows that ECDC takes from GISAID; ECDC's file also has rows from TESSy, which largely report the same sequences, so they are left out, and the counts are not capped. The records are reconstructed from these weekly counts, with collection dates within the week and reporting delays simulated, and the sequencing rates are approximate. The example shows how large the correction can be, not an error measured against known prevalence.
 
+survinger weights each sequence by the inverse of its stratum's sequencing rate, using Horvitz-Thompson or Hajek estimators with Wilson score confidence intervals.
+
+## A simulation with known prevalence
+
 <p align="center">
-<img src="man/figures/figA_necessity.png" width="90%" />
+<img src="man/figures/fig6_benchmark.png" width="85%" alt="Mean absolute error of the naive and the design-weighted estimate against the inequality of the sequencing rates, in simulated data" />
 </p>
 
-The figure shows a second example, built by `data-raw/process_coguk.R` from 65,166 COG-UK sequences from the four UK nations in the first half of 2023, with approximate sequencing rates. The rates differ about 5-fold, but England, Scotland and Wales, with 96% of the cases, sequence 12–15% of them. The naive and design-weighted estimates of XBB.1.5 differ by at most 1.9 percentage points, and in none of the 27 weeks is only one of them at or above the 20% line. Weighting changes an estimate only when the shares of the strata in the sequences differ from their shares of the cases and their lineage mix differs as well. survinger weights each sequence by the inverse of its stratum's sequencing rate, using Horvitz-Thompson or Hajek estimators with Wilson score confidence intervals.
+In a simulation from `data-raw/make_readme_figures.R` (5 regions over 12 weeks; the prevalence of the lineage falls from 30% in the region that sequences most to 5% in the one that sequences least; 50 replicates at each of 6 levels of inequality), the pooled Hajek estimate is on average 0.4–1.2 percentage points from the true prevalence and the naive estimate 2.0–6.0 points. Both errors grow with the inequality of the sequencing rates (mean Gini coefficient 0.13 to 0.40). This is a single scenario, and it checks only the point estimates: the estimators, their standard errors and their intervals have not yet been validated against known truth in a systematic simulation study.
 
 ## Where the difference comes from
 
 <p align="center">
-<img src="man/figures/fig3_bias_heatmap.png" width="90%" />
+<img src="man/figures/fig3_bias_heatmap.png" width="100%" alt="Proportion of XBB.1.5-like lineages in each country minus the design-weighted estimate, by week, in the ECDC example" />
 </p>
 
 For each country and week of the ECDC example, the figure shows the proportion of XBB.1.5-like among the country's sequences minus the design-weighted estimate for the five countries; the differences range from −31 to +46 percentage points. The naive count weights each country by its share of the sequences instead of its share of the cases. Denmark has 17% of the sequences but 4% of the cases, and its proportion is below the weighted estimate in 36 of its 46 weeks, so the naive count gives too much weight to a country where XBB.1.5-like is less common than average. The sign and size of the differences change from week to week, so no single correction factor fixes the naive count. survinger gives each stratum one sequencing rate, used for every period.
 
-## A simulation check
+## When weighting changes little
 
 <p align="center">
-<img src="man/figures/fig6_benchmark.png" width="85%" />
+<img src="man/figures/figA_necessity.png" width="90%" alt="Naive and design-weighted prevalence of XBB.1.5 by week in the COG-UK example" />
 </p>
 
-In a simulation from `data-raw/regenerate_all_figures.R` (5 regions over 12 weeks; the prevalence of the lineage falls from 30% in the region that sequences most to 5% in the one that sequences least; 50 replicates at each of 6 levels of inequality), the pooled Hajek estimate is on average 0.4–1.2 percentage points from the true prevalence and the naive estimate 2.0–6.0 points. Both errors grow with the inequality of the sequencing rates (mean Gini coefficient 0.13 to 0.40). This is a single scenario, and it checks only the point estimates: the estimators, their standard errors and their intervals have not yet been validated against known truth in a systematic simulation study.
+The figure shows a second example, built by `data-raw/process_coguk.R` from 65,166 COG-UK sequences from the four UK nations in the first half of 2023, with approximate sequencing rates. The rates differ about 5-fold, but England, Scotland and Wales, with 96% of the cases, sequence 12–15% of them. The naive and design-weighted estimates of XBB.1.5 differ by at most 1.9 percentage points, and in none of the 27 weeks is only one of them at or above the 20% line. Weighting changes an estimate only when the shares of the strata in the sequences differ from their shares of the cases and their lineage mix differs as well.
 
 ---
 

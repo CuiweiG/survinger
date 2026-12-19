@@ -146,8 +146,7 @@ p3 <- ggplot2::ggplot(per_rw, ggplot2::aes(x=.data$es, y=.data$rs, fill=.data$bi
   ggplot2::theme(axis.text.x = ggplot2::element_text(angle=45, hjust=1, size=8),
                  legend.position = "right", legend.key.height = ggplot2::unit(40,"pt"))
 
-grDevices::png(file.path(fig_dir, "fig3_bias_heatmap.png"), width=3200, height=1200, res=300)
-print(p3); grDevices::dev.off(); cat("fig3 OK\n")
+# fig3_bias_heatmap.png in README.md is drawn by data-raw/make_readme_figures.R
 
 # ============================================================
 # FIG 4: NOWCAST — surv_simulate + surv_nowcast_lineage
@@ -298,8 +297,7 @@ p6 <- ggplot2::ggplot(bl, ggplot2::aes(x=.data$gini_rates, y=.data$bias,
   ggplot2::theme(legend.position=c(0.70,0.88),
                  legend.background=ggplot2::element_rect(fill="#FFFFFFDD",color=NA))
 
-grDevices::png(file.path(fig_dir,"fig6_benchmark.png"), width=2800, height=1800, res=300)
-print(p6); grDevices::dev.off(); cat("fig6 OK\n")
+# fig6_benchmark.png in README.md is drawn by data-raw/make_readme_figures.R
 
 # ============================================================
 # FIG 7: DETECTION — surv_detection_probability on COG-UK

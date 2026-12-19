@@ -2,7 +2,9 @@ url: https://cuiweig.github.io/survinger
 
 template:
   bootstrap: 5
-  bootswatch: flatly
+  light-switch: true
+  bslib:
+    primary: "#1F77B2"
 
 navbar:
   structure:
@@ -88,12 +90,10 @@ reference:
     contents:
       - survinger-package
 
-  - title: "Other"
+  - title: Example data
+    desc: Example SARS-CoV-2 genomic surveillance data.
     contents:
-      - matches(".")
-  - title: "Other"
-    contents:
-      - matches(".")
+      - sarscov2_surveillance
 
 articles:
   - title: Vignettes

@@ -164,10 +164,7 @@ p3 <- ggplot2::ggplot(per_rw, ggplot2::aes(
     legend.key.height = ggplot2::unit(40, "pt")
   )
 
-grDevices::png(file.path(fig_dir, "fig3_bias_heatmap.png"),
-               width = 3200, height = 1500, res = 300)
-print(p3); grDevices::dev.off()
-cat("OK fig3\n")
+# fig3_bias_heatmap.png in README.md is drawn by data-raw/make_readme_figures.R
 
 # ============================================================
 # FIG 4: Nowcast (observed vs corrected)
@@ -345,10 +342,7 @@ p6 <- ggplot2::ggplot(rmse_long, ggplot2::aes(
     legend.background = ggplot2::element_rect(fill = "#FFFFFFDD", color = NA)
   )
 
-grDevices::png(file.path(fig_dir, "fig6_benchmark.png"),
-               width = 2800, height = 1800, res = 300)
-print(p6); grDevices::dev.off()
-cat("OK fig6 benchmark\n")
+# fig6_benchmark.png in README.md is drawn by data-raw/make_readme_figures.R
 
 
 figs <- list.files(fig_dir, pattern = "\\.png$")

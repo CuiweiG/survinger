@@ -94,9 +94,7 @@ pA <- ggplot2::ggplot(panel, ggplot2::aes(x = .data$ts, y = .data$prevalence, gr
     strip.text = ggplot2::element_text(size = 11, face = "bold")
   )
 
-grDevices::png(file.path(fig_dir, "figA_necessity.png"), width = 3200, height = 1600, res = 300)
-print(pA); grDevices::dev.off()
-cat("OK figA\n")
+# figA_necessity.png in README.md is drawn by data-raw/make_readme_figures.R
 
 # ============================================================
 # NEW FIG B: Bias decomposition — WHERE does bias come from?
