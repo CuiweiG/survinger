@@ -180,6 +180,12 @@ survinger combines these steps for one-stage stratified designs with one known s
 - The intervals are Wilson score intervals on the Kish effective sample size. For a simple random sample, the coverage of Wilson intervals stays close to nominal on average, with dips for proportions very near 0 or 1 (Brown, Cai and DasGupta 2001); here they do not use the design-based standard error and can be too narrow when the lineage is concentrated in strata with low sequencing rates.
 - The tests fit the negative binomial delay model to one simulated data set of 5,000 delays, none of them truncated, and to one of 8,000 records of which 5,142 are reported by the reference date; in both, the estimates are close to the true mean and size.
 
+## Data sources
+
+- **ECDC example**: European Centre for Disease Prevention and Control, *Data on SARS-CoV-2 variants in the EU/EEA*, <https://www.ecdc.europa.eu/en/publications-data/data-virus-variants-covid-19-eueea>, file `https://opendata.ecdc.europa.eu/covid19/virusvariant/csv/data.csv`. ECDC stopped updating the data set on 1 December 2023, and its last week is week 47 of 2023. The copy used, `data-raw/ecdc_raw.rds`, was added to the repository in March 2026. ECDC allows the data to be used in line with its copyright policy and with GISAID's data usage policy. The rows used are those that ECDC takes from GISAID EpiCoV (Khare et al. 2021); we gratefully acknowledge the originating and submitting laboratories of these sequence data.
+- **COG-UK example**: metadata of the COVID-19 Genomics UK Consortium (COG-UK consortium 2020), `https://cog-uk.s3.climb.ac.uk/phylogenetics/latest/cog_metadata.csv.gz`. The copy used, `data-raw/coguk_raw.rds`, was added to the repository in March 2026. The sample dates, Pango lineages, nations and the pillar 2 flag come from this file. The reporting delays are simulated. The numbers of positive cases per nation, from which the sequencing rates are computed, are approximate values written into `data-raw/process_coguk.R`, where they are attributed to UKHSA dashboards; they were not downloaded.
+- **Simulation**: the data of the first figure are simulated by `surv_simulate()` with fixed seeds in `data-raw/make_readme_figures.R`; no external data enter that figure.
+
 ## Vignettes
 
 - `vignette("survinger")` — Quick start
@@ -187,6 +193,20 @@ survinger combines these steps for one-stage stratified designs with one known s
 - `vignette("delay-correction")` — Delay estimation and nowcasting
 - `vignette("real-world-ecdc")` — ECDC case study
 - `vignette("survey-agreement")` — Agreement with the survey package
+
+## References
+
+- Brown LD, Cai TT, DasGupta A (2001). Interval estimation for a binomial proportion. *Statistical Science* 16(2):101-133. doi:10.1214/ss/1009213286
+- COVID-19 Genomics UK (COG-UK) consortium (2020). An integrated national scale SARS-CoV-2 genomic surveillance network. *The Lancet Microbe* 1(3):e99-e100. doi:10.1016/S2666-5247(20)30054-9
+- Horvitz DG, Thompson DJ (1952). A generalization of sampling without replacement from a finite universe. *Journal of the American Statistical Association* 47(260):663-685. doi:10.1080/01621459.1952.10483446
+- Kalbfleisch JD, Lawless JF (1989). Inference based on retrospective ascertainment: an analysis of the data on transfusion-related AIDS. *Journal of the American Statistical Association* 84(406):360-372. doi:10.1080/01621459.1989.10478780
+- Khare S et al. (2021). GISAID's role in pandemic response. *China CDC Weekly* 3(49):1049-1051. doi:10.46234/ccdcw2021.255
+- Kish L (1965). *Survey Sampling*. Wiley, New York.
+- Korn EL, Graubard BI (1998). Confidence intervals for proportions with small expected number of positive counts estimated from survey data. *Survey Methodology* 24(2):193-201.
+- Lawless JF (1994). Adjustments for reporting delays and the prediction of occurred but not reported events. *Canadian Journal of Statistics* 22(1):15-31. doi:10.2307/3315826.n1
+- Lumley T (2004). Analysis of complex survey samples. *Journal of Statistical Software* 9(8):1-19. doi:10.18637/jss.v009.i08
+- Särndal CE, Swensson B, Wretman J (1992). *Model Assisted Survey Sampling*. Springer, New York. doi:10.1007/978-1-4612-4378-6
+- Wilson EB (1927). Probable inference, the law of succession, and statistical inference. *Journal of the American Statistical Association* 22(158):209-212. doi:10.1080/01621459.1927.10502953
 
 ## Citation
 
