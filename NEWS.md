@@ -175,6 +175,7 @@
 
 # survinger 0.1.1.1
 
+* Released on CRAN on 18 December 2026.
 * `surv_lineage_prevalence(method = "horvitz_thompson")` reported a
   standard error that was too small. The stratified variance divided
   `var(w * y)` by `n_h - 1` a second time, so `se` was low by a factor of
