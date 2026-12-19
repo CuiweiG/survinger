@@ -74,7 +74,8 @@
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.1.1" id="survinger-0111">survinger 0.1.1.1<a class="anchor" aria-label="anchor" href="#survinger-0111"></a></h2><p class="text-muted">CRAN release: 2026-12-18</p>
-<ul><li>
+<ul><li>Released on CRAN on 18 December 2026.</li>
+<li>
 <code>surv_lineage_prevalence(method = "horvitz_thompson")</code> reported a standard error that was too small. The stratified variance divided <code>var(w * y)</code> by <code>n_h - 1</code> a second time, so <code>se</code> was low by a factor of about <code>sqrt(n_h - 1)</code> in versions 0.1.0 and 0.1.1. The prevalence estimates were not affected, nor were the Wilson intervals (<code>ci_lower</code>, <code>ci_upper</code>), which use the Kish effective sample size, nor the default Hajek and the post-stratified estimators. The corrected standard error also changes the Horvitz-Thompson rows of <code><a href="../reference/surv_sensitivity.html">surv_sensitivity()</a></code>; <code><a href="../reference/surv_design_effect.html">surv_design_effect()</a></code> and <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> for Horvitz-Thompson fits; <code><a href="../reference/surv_prevalence_by.html">surv_prevalence_by()</a></code> and <code><a href="../reference/surv_estimate.html">surv_estimate()</a></code> with <code>method = "horvitz_thompson"</code>; and the <code>design_component</code> of <code>surv_adjusted_prevalence(prevalence_method = "horvitz_thompson")</code>.</li>
 <li>New tests check the Horvitz-Thompson standard error against the stratified design-based variance and <code><a href="https://rdrr.io/pkg/survey/man/surveysummary.html" class="external-link">survey::svytotal()</a></code>, and the Hajek estimate and standard error against <code><a href="https://rdrr.io/pkg/survey/man/surveysummary.html" class="external-link">survey::svymean()</a></code>.</li>
 <li>
